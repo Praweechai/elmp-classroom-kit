@@ -239,6 +239,16 @@ test('video: our player with captions track, chapters locked ahead, transcript; 
   expect(all(root, '.chapters button').map((b) => b.disabled)).toEqual([false, false, true]);
 });
 
+test('video CL-1: no captions file → no CC button, transcript shown open', () => {
+  const root = mount('video', videoConfig({ captions: [] }));
+  expect(all(root, 'track')).toHaveLength(0);
+  expect(root.querySelector('[data-a="cc"]')).toBeNull();
+  expect(root.querySelector('.eb-transcript').open).toBe(true);
+  const withCc = mount('video', videoConfig());
+  expect(withCc.querySelector('[data-a="cc"]')).not.toBeNull();
+  expect(withCc.querySelector('.eb-transcript').open).toBe(false);
+});
+
 test('video: cannot seek past the furthest point (unless allow_skip); completion tells the page', async () => {
   const root = mount('video', videoConfig({ furthest: 10, percent: 22 }));
   const v = root.querySelector('video');

@@ -42,8 +42,9 @@ def clean_video(data):
     if not is_int(data.get("seconds"), 1, 7200):
         raise VideoError("seconds must be 1 to 7200")
     captions = data.get("captions")
-    if not isinstance(captions, list) or not captions:
-        raise VideoError("captions are required (at least one .vtt)")
+    if not isinstance(captions, list):
+        raise VideoError("captions must be a list")
+    # CL-1b (Plan 7, owner 2026-11-23): captions and transcript are both optional — the Course Maker no longer asks for them
     langs = []
     for c in captions:
         if not isinstance(c, dict) or set(c) != {"lang", "src"} or c["lang"] not in ("en", "th"):

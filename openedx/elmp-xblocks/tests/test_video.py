@@ -26,7 +26,7 @@ def test_example_is_clean_with_defaults():
 
 @pytest.mark.parametrize("over", [
     {"src": "http://evil.example/x.mp4"}, {"src": "/static/x.avi"}, {"poster": "/static/x.gif"},
-    {"seconds": 0}, {"seconds": 7201}, {"seconds": "45"}, {"captions": []},
+    {"seconds": 0}, {"seconds": 7201}, {"seconds": "45"}, {"captions": None},
     {"captions": [{"lang": "fr", "src": "/static/a.vtt"}]}, {"captions": [{"lang": "en", "src": "/static/a.srt"}]},
     {"captions": [{"lang": "en", "src": "/static/a.vtt"}, {"lang": "en", "src": "/static/b.vtt"}]},
     {"chapters": [{"at": 10, "title": "b"}, {"at": 5, "title": "a"}]}, {"chapters": [{"at": 45, "title": "x"}]},
@@ -37,13 +37,26 @@ def test_broken_video_rejected(over):
         clean(**over)
 
 
+def test_cl1_transcript_instead_of_captions():
+    v = clean(captions=[], transcript={"en": "Wash hands", "th": "ล้างมือ"})
+    assert v["captions"] == [] and watching.public_video(v, "th")["captions"] == []
+    without = {k: val for k, val in VIDEO.items() if k != "transcript"}
+    # CL-1b: no captions and no transcript is fine too
+    assert watching.clean_video({**without, "captions": []})["captions"] == []
+    with pytest.raises(VideoError):
+        clean(captions=[], transcript={"th": "only th"})
+
+
 def test_schema_agrees():
     pytest.importorskip("jsonschema")
     from tests.test_schemas import validator
 
     check = validator("elmp_video")
-    for over in ({"src": "/static/x.avi"}, {"seconds": 0}, {"captions": []}, {"complete_pct": 40}, {"extra": 1}):
+    for over in ({"src": "/static/x.avi"}, {"seconds": 0}, {"complete_pct": 40}, {"extra": 1}):
         assert list(check.iter_errors({**VIDEO, **over}))
+    without = {k: val for k, val in VIDEO.items() if k != "transcript"}
+    assert not list(check.iter_errors({**without, "captions": []}))
+    assert not list(check.iter_errors({**VIDEO, "captions": [], "transcript": "Wash hands"}))
     # chapter order is a Python-only rule (the schema cannot compare items)
     assert not list(check.iter_errors({**VIDEO, "chapters": [{"at": 10, "title": "b"}, {"at": 5, "title": "a"}]}))
 

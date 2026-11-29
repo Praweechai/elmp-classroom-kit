@@ -294,10 +294,11 @@
       + `<div class="scrub" data-a="seek" role="slider" tabindex="0" aria-label="${esc(cfg.title || 'Video')}" aria-valuemin="0" aria-valuemax="${cfg.seconds}"><div class="scrub__track"><div class="scrub__seen"></div><div class="scrub__now"></div>`
       + `${cfg.chapters.slice(1).map((c) => `<span class="scrub__mark" style="left:${pc(c.at)}%"></span>`).join('')}<span class="scrub__knob"></span></div></div>`
       + `<span class="vp__time num"></span><button class="vp__speed" data-a="speed" aria-label="${t('speed')}">1×</button>`
-      + `<button class="icon-btn" data-a="cc" aria-label="${t('captions')}" aria-pressed="true">${ic('cc')}</button>`
+      + `${cfg.captions.length ? `<button class="icon-btn" data-a="cc" aria-label="${t('captions')}" aria-pressed="true">${ic('cc')}</button>` : ''}`
       + `<button class="icon-btn hide-xs" data-a="full" aria-label="${t('full')}">${ic('expand')}</button></div></div>`
       + `<div class="vp-under"><div class="chapters"></div><div class="watched"></div></div>`
-      + `${cfg.transcript ? `<details class="eb-transcript"><summary>${t('transcript')}</summary><p>${esc(cfg.transcript)}</p></details>` : ''}`);
+      // CL-1: no captions file → the transcript is the text alternative, so it starts open
+      + `${cfg.transcript ? `<details class="eb-transcript"${cfg.captions.length ? '' : ' open'}><summary>${t('transcript')}</summary><p>${esc(cfg.transcript)}</p></details>` : ''}`);
 
     const v = ctx.root.querySelector('video');
     const q = (s) => ctx.root.querySelector(s);
