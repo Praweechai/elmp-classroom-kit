@@ -35,8 +35,8 @@ STORIES.forEach((id) => {
     await page.waitForTimeout(1500);
     const enter = await take(page);
 
-    // 2) hover across tiles, cards, rows, requirement rows, hero
-    const targets = page.locator('.cls3-tile, .cls3-course, .cls3-row, .cls3-req, .cls3-resume');
+    // 2) hover across cards, rows, hero, Progress charts
+    const targets = page.locator('.cls3-course, .cls3-row, .cls3-resume, .cls3-cal__lane, .cls3-pg-ring__pic, .cls3-jny .cls-btn');
     const n = Math.min(await targets.count(), 10);
     for (let i = 0; i < n; i += 1) {
       await targets.nth(i).hover(); // eslint-disable-line no-await-in-loop
