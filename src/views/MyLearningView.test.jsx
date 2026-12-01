@@ -1,15 +1,13 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { axe } from 'jest-axe';
 
-import {
-  achievements, catalogue, compliance, learningTime,
-} from '../__fixtures__/classroom2';
+import { catalogue, learningTime } from '../__fixtures__/classroom2';
 import { dashboard } from '../__fixtures__/portal';
 import { BANNED_WORDS, renderKit, visibleWords } from '../testUtils';
-import MyLearningView, { pickResume, toCard } from './MyLearningView';
+import MyLearningView, { allCards, pickResume, toCard } from './MyLearningView';
 import { statusTone } from '../components/Learner21';
 
-// Learner v2 · kit 2.1 (V-1.02) — S-100 My Learning 2.1.
+// S-100 My Learning: the one place with every course (owner 2026-12-01).
 const now = new Date('2026-11-11T09:00:00+07:00');
 const v2 = { ...dashboard.data, learning_time: learningTime };
 const view = (props = {}, locale = 'en') => renderKit(
@@ -17,127 +15,119 @@ const view = (props = {}, locale = 'en') => renderKit(
   { locale },
 );
 const cardTitles = () => screen.getAllByRole('article').map((a) => within(a).getByRole('heading').textContent);
-const tile = (name) => screen.getByRole('button', { name: new RegExp(`^\\d+ ${name}$`) });
+const tab = (name) => screen.getByRole('button', { name: new RegExp(`^${name} ?\\d+$`) });
+const choose = (box, option) => {
+  fireEvent.click(screen.getByRole('combobox', { name: new RegExp(`^${box}`) }));
+  fireEvent.click(screen.getByRole('option', { name: option }));
+};
 
-describe('MyLearningView 2.1', () => {
-  it('greeting + overdue alert, resume hero, Today card, 4 tiles, all cards, deadlines; axe clean', async () => {
+describe('MyLearningView (S-100)', () => {
+  it('greeting + alert, hero, deadlines, every course; removed parts stay away; axe clean', async () => {
     const { container } = view();
     expect(screen.getByRole('heading', { name: 'Good morning, Nok' })).toBeInTheDocument();
     expect(screen.getByText('1 course needs your attention')).toBeInTheDocument();
-    // hero = the overdue course first, with days late
     const hero = screen.getAllByRole('link', { name: /Patient Safety Basics/ }).find((l) => l.classList.contains('cls3-resume'));
-    expect(hero).toBeTruthy();
     expect(within(hero).getByText('27 days late')).toBeInTheDocument();
-    expect(within(hero).getByText('Pick up where you left off')).toBeInTheDocument();
-    // Today card (D-93)
-    expect(screen.getByRole('img', { name: 'Today: 0 of 15 minutes' })).toBeInTheDocument();
-    expect(screen.getByText('15 more minutes to reach today’s goal')).toBeInTheDocument();
-    expect(screen.getByText('4 week streak')).toBeInTheDocument();
-    expect(screen.getByText('Learn on any 3 days a week to keep it — made for shift work.')).toBeInTheDocument();
-    // tiles: one per tone, counts
-    expect(tile('To do')).toHaveClass('cls3-tone--todo');
-    expect(tile('In progress')).toHaveClass('cls3-tone--progress');
-    expect(tile('Completed')).toHaveClass('cls3-tone--done');
-    expect(tile('Overdue')).toHaveClass('cls3-tone--overdue', 'has-items');
     expect(cardTitles()).toHaveLength(4);
     expect(screen.getByRole('heading', { name: 'Upcoming deadlines' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Next quizzes' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Learning streak' })).toBeNull(); // replaced by the week streak
-    expect(screen.queryByRole('heading', { name: 'My licence' })).toBeNull(); // no CA-17 yet
+    expect(container.textContent).not.toMatch(/Daily goal|streak|Next quizzes|achievements/i);
+    expect(container.querySelector('select')).toBeNull();
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('a tile filters the cards; pressing it again or "Show all" brings all back', () => {
+  it('status tabs filter the list and say how many there are', () => {
     view();
-    fireEvent.click(tile('Overdue'));
-    expect(tile('Overdue')).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(tab('Overdue'));
+    expect(tab('Overdue')).toHaveAttribute('aria-pressed', 'true');
     expect(cardTitles()).toEqual(['Patient Safety Basics']);
-    expect(screen.getByRole('heading', { name: /^Overdue/, level: 2 })).toBeInTheDocument();
+    fireEvent.click(tab('Completed'));
+    expect(cardTitles()).toEqual(['Hospital Regulations']);
+    fireEvent.click(tab('All'));
+    expect(cardTitles()).toHaveLength(4);
+  });
+
+  it('search narrows the list and the tab counts; no match → Show all', () => {
+    view();
+    const box = screen.getByRole('searchbox', { name: 'Filter courses by name' });
+    fireEvent.change(box, { target: { value: 'psb' } });
+    expect(cardTitles()).toEqual(['Patient Safety Basics']);
+    expect(tab('All')).toHaveTextContent('All1');
+    fireEvent.change(box, { target: { value: 'zzz' } });
+    expect(screen.getByText('No courses match.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
     expect(cardTitles()).toHaveLength(4);
-    fireEvent.click(tile('Completed'));
-    expect(cardTitles()).toEqual(['Hospital Regulations']);
-    fireEvent.click(tile('Completed'));
-    expect(cardTitles()).toHaveLength(4);
   });
 
-  it('cards carry the status tone + progress strip; chips say To do / In progress / Completed / Overdue', () => {
-    view();
-    const [fire] = screen.getAllByRole('article').filter((a) => /Fire Safety/.test(a.textContent));
-    expect(fire).toHaveClass('cls3-tone--todo');
-    expect(within(fire).getByText('To do')).toHaveClass('cls3-chip', 'cls3-tone--todo');
-    const inf = screen.getAllByRole('article').find((a) => /Infection/.test(a.textContent));
-    expect(inf).toHaveClass('cls3-tone--progress');
-    expect(inf.style.getPropertyValue('--p')).toBe('0.71');
-    expect(within(inf).getByText('Almost done')).toHaveClass('cls3-tone--progress');
-  });
-
-  it('sort (default due date) and grid/list toggle', () => {
+  it('own dropdowns: sort by mouse and keyboard; grid / list', () => {
     view();
     expect(cardTitles()[0]).toBe('Patient Safety Basics');
-    fireEvent.change(screen.getByRole('combobox', { name: 'Sort' }), { target: { value: 'progress' } });
-    expect(cardTitles()[0]).toBe('Hospital Regulations');
-    fireEvent.change(screen.getByRole('combobox', { name: 'Sort' }), { target: { value: 'title' } });
+    choose('Sort', 'Title A–Z');
     expect(cardTitles()[0]).toBe('Fire Safety on the Ward');
+    const box = screen.getByRole('combobox', { name: /^Sort/ });
+    fireEvent.keyDown(box, { key: 'ArrowDown' });
+    expect(box).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.keyDown(box, { key: 'Home' });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(box).toHaveTextContent('Due date');
+    expect(box).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(screen.getByRole('button', { name: 'List view' }));
     expect(screen.getAllByRole('article')[0]).toHaveClass('cls3-course--list');
   });
 
-  it('deadlines as date boxes: overdue box marked, days late text', () => {
-    view();
-    const dl = screen.getByRole('region', { name: 'Upcoming deadlines' });
-    const items = within(dl).getAllByRole('listitem');
-    expect(items[0]).toHaveTextContent('Patient Safety Basics');
-    expect(items[0].querySelector('.cls3-date--overdue')).not.toBeNull();
-    expect(within(items[0]).getByText(/27 days late/)).toHaveClass('is-late');
-  });
-
-  it('licence card from CA-17 (D-94)', () => {
-    view({ compliance: compliance.data });
-    const lic = screen.getByRole('region', { name: 'My licence' });
-    expect(within(lic).getByText('32')).toBeInTheDocument();
-    expect(within(lic).getByRole('progressbar', { name: '32 of 50 CNEU credits' })).toHaveAttribute('aria-valuenow', '64');
-    expect(within(lic).getByText('Renew by 31 May 2028 · 18 more needed')).toBeInTheDocument();
-  });
-
-  it('before CA-11 learning_time: the old daily streak card still shows (Part 1); off when switched off', () => {
-    const { unmount } = view({ dashboard: dashboard.data });
-    expect(screen.getByRole('heading', { name: 'Learning streak' })).toBeInTheDocument();
-    expect(screen.queryByRole('img', { name: /Today:/ })).toBeNull();
+  it('starts filtered from Explore (category) and the top-bar search', () => {
+    const { unmount } = view({ initialCategory: 'safety' });
+    expect(cardTitles()).toEqual(['Patient Safety Basics']);
     unmount();
-    view({ features: { streak: false } });
-    expect(screen.queryByRole('heading', { name: 'Learning streak' })).toBeNull();
-    expect(screen.queryByRole('img', { name: /Today:/ })).toBeNull();
+    view({ initialQuery: 'fire' });
+    expect(cardTitles()).toEqual(['Fire Safety on the Ward']);
   });
 
-  it('Part 2 data: catalogue adds hours + last active, achievements earned first then locked', () => {
-    view({ catalogue: catalogue.data, achievements: achievements.data, achievementsHref: '/achievements' });
+  it('catalogue: hours + last active on my cards; a course I was not given is under Other courses, not To do', () => {
+    const extra = {
+      ...catalogue.data[3], course_key: 'course-v1:MHB+NEW+1', code: 'NEW1', title: { en: 'Open course' },
+    };
+    view({ catalogue: [...catalogue.data, extra] });
     const inf = screen.getAllByRole('article').find((a) => /Infection/.test(a.textContent));
     expect(within(inf).getByText(/2 h/)).toBeInTheDocument();
     expect(within(inf).getByText(/Last active/)).toBeInTheDocument();
-    const ach = screen.getByRole('region', { name: 'Latest achievements' });
-    expect(within(ach).getAllByRole('listitem').map((li) => li.querySelector('b').textContent))
-      .toEqual(['Course Complete', 'Quiz Streak', 'First Steps']);
+    expect(within(screen.getByRole('region', { name: 'Other courses' })).getAllByRole('article')).toHaveLength(1);
+    expect(tab('All')).toHaveTextContent('All4');
+    expect(allCards({ dashboard: v2, catalogue: [extra], locale: 'en' })).toHaveLength(5);
   });
 
-  it('error: notice with retry, no tiles', () => {
+  it('a course nobody opened says Start (also when overdue); 0 hours and 0 units are not shown', () => {
+    const courses = [{ ...v2.courses[1], units_done: 0 }];
+    const zero = [{ ...catalogue.data[1], progress_pct: 0, hours: 0 }];
+    view({ dashboard: { ...v2, courses }, catalogue: zero });
+    const card = screen.getByRole('article');
+    expect(within(card).getByRole('link', { name: /^Start/ })).toBeInTheDocument();
+    expect(card).not.toHaveTextContent('0 h');
+  });
+
+  it('cards carry the status tone + progress strip', () => {
+    view();
+    const inf = screen.getAllByRole('article').find((a) => /Infection/.test(a.textContent));
+    expect(inf).toHaveClass('cls3-tone--progress');
+    expect(inf.style.getPropertyValue('--p')).toBe('0.71');
+  });
+
+  it('error: notice with retry, no tabs', () => {
     const onRetry = jest.fn();
     view({ status: 'error', onRetry });
-    expect(screen.queryByRole('list', { name: 'Courses by status' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Courses by status' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /try again/i }));
     expect(onRetry).toHaveBeenCalled();
   });
 
-  it('all done: "up to date" line, no alert', () => {
-    const done = { ...v2, courses: v2.courses.map((c) => ({ ...c, status: 'completed' })), deadlines: [] };
-    view({ dashboard: done });
+  it('all done: caught up card instead of the hero', () => {
+    view({ dashboard: { ...v2, courses: v2.courses.map((c) => ({ ...c, status: 'completed' })), deadlines: [] } });
     expect(screen.getByText('You are up to date. Nice work!')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'You’re all caught up' })).toBeInTheDocument();
   });
 
   it('Thai, no platform words', () => {
     const { container } = view({}, 'th');
     expect(screen.getByRole('heading', { name: /^หลักสูตรของฉัน/ })).toBeInTheDocument();
-    expect(screen.getByText('ต่อเนื่อง 4 สัปดาห์')).toBeInTheDocument();
     expect(visibleWords(container)).not.toMatch(BANNED_WORDS);
   });
 });

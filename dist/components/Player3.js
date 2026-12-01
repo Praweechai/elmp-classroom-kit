@@ -365,6 +365,15 @@ const OutlinePanel = ({
     const any = sections.some(hasCurrent);
     return Object.fromEntries(sections.map((s, i) => [s.id, hasCurrent(s) || i === 0 && !any]));
   });
+  // moving to a page in another module opens that module (the panel stays mounted between pages)
+  const currentModule = sections.find(s => s.items.some(it => it.current))?.id;
+  (0, _react.useEffect)(() => {
+    if (currentModule) {
+      setOpen(o => _objectSpread(_objectSpread({}, o), {}, {
+        [currentModule]: true
+      }));
+    }
+  }, [currentModule]);
   const tabIds = {
     outline: (0, _react.useId)(),
     resources: (0, _react.useId)()

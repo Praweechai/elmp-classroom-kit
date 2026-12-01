@@ -272,6 +272,11 @@ export const OutlinePanel = ({
     const any = sections.some(hasCurrent);
     return Object.fromEntries(sections.map((s, i) => [s.id, hasCurrent(s) || (i === 0 && !any)]));
   });
+  // moving to a page in another module opens that module (the panel stays mounted between pages)
+  const currentModule = sections.find((s) => s.items.some((it) => it.current))?.id;
+  useEffect(() => {
+    if (currentModule) { setOpen((o) => ({ ...o, [currentModule]: true })); }
+  }, [currentModule]);
   const tabIds = { outline: useId(), resources: useId() };
   const needle = q.trim().toLowerCase();
   const pct = progress == null ? null : clamp(progress);

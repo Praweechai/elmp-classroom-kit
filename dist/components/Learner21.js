@@ -3,7 +3,7 @@
 Object.defineProperty(exports, "__esModule", {
   value: true
 });
-exports.usePageEnter = exports.useCountUp = exports.statusTone = exports.motionAllowed = exports.learningTimeShape = exports.WeekColumns = exports.TodayCard = exports.TONE_LABEL = exports.StatusTiles = exports.STATUS_TONES = exports.ResumeHero = exports.LicenceCard = exports.GoalRing = exports.DateDeadlines = void 0;
+exports.usePageEnter = exports.statusTone = exports.motionAllowed = exports.learningTimeShape = exports.dayLabel = exports.bangkokDate = exports.TONE_LABEL = exports.STATUS_TONES = exports.ResumeHero = exports.LicenceCard = exports.DateDeadlines = void 0;
 var _react = require("react");
 var _propTypes = _interopRequireDefault(require("prop-types"));
 var _icons = require("@openedx/paragon/icons");
@@ -71,178 +71,19 @@ const usePageEnter = (deps = []) => {
   }, deps); // eslint-disable-line react-hooks/exhaustive-deps
   return ref;
 };
-
-// Numbers count up once (700 ms, ease-out). Without motion they show the final value straight away.
 exports.usePageEnter = usePageEnter;
-const useCountUp = (value, ref) => {
-  const [shown, setShown] = (0, _react.useState)(value);
-  (0, _react.useEffect)(() => {
-    if (!value || !motionAllowed(ref?.current)) {
-      setShown(value);
-      return undefined;
-    }
-    let frame;
-    const t0 = performance.now();
-    const step = now => {
-      const k = Math.min(1, (now - t0) / 700);
-      setShown(Math.round(value * (1 - (1 - k) ** 3)));
-      if (k < 1) {
-        frame = requestAnimationFrame(step);
-      }
-    };
-    setShown(0);
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [value, ref]);
-  return shown;
-};
-exports.useCountUp = useCountUp;
-const R = 40;
-const CIRC = 2 * Math.PI * R;
-const GoalRing = ({
-  minutes,
-  goal,
-  label
-}) => {
-  const intl = (0, _i18n.useClassroomIntl)();
-  const pct = goal > 0 ? Math.min(1, minutes / goal) : 0;
-  return /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
-    className: "cls3-ring2",
-    role: "img",
-    "aria-label": label,
-    children: [/*#__PURE__*/(0, _jsxRuntime.jsxs)("svg", {
-      viewBox: "0 0 92 92",
-      "aria-hidden": "true",
-      children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("circle", {
-        className: "cls3-ring2__track",
-        cx: "46",
-        cy: "46",
-        r: R
-      }), /*#__PURE__*/(0, _jsxRuntime.jsx)("circle", {
-        className: "cls3-ring2__val",
-        cx: "46",
-        cy: "46",
-        r: R,
-        strokeDasharray: CIRC,
-        strokeDashoffset: CIRC * (1 - pct)
-      })]
-    }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
-      className: "cls3-ring2__txt",
-      "aria-hidden": "true",
-      children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("b", {
-        children: minutes
-      }), /*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
-        children: intl.formatMessage(_i18n.messages.v2GoalUnit, {
-          goal
-        })
-      })]
-    })]
-  });
-};
-exports.GoalRing = GoalRing;
-GoalRing.propTypes = {
-  minutes: _propTypes.default.number.isRequired,
-  goal: _propTypes.default.number.isRequired,
-  label: _propTypes.default.string.isRequired
-};
 const dayLabel = (date, locale) => new Intl.DateTimeFormat((0, _i18n.kitLanguage)(locale) === 'th' ? 'th-TH' : 'en-GB', {
   weekday: 'short',
   timeZone: _i18n.TIME_ZONE
 }).format(new Date(`${date}T12:00:00+07:00`));
+exports.dayLabel = dayLabel;
 const bangkokDate = now => new Intl.DateTimeFormat('en-CA', {
   timeZone: _i18n.TIME_ZONE,
   year: 'numeric',
   month: '2-digit',
   day: '2-digit'
 }).format(now);
-
-// CA-11 `learning_time` (D-93): today's minutes vs goal + Mon–Sun + week streak (3 learning days a week).
-const TodayCard = ({
-  learningTime,
-  now = new Date(),
-  className = ''
-}) => {
-  const intl = (0, _i18n.useClassroomIntl)();
-  const t = (m, v) => intl.formatMessage(m, v);
-  const {
-    today_minutes: mins = 0,
-    goal_minutes: goal = 15,
-    week_days: days = [],
-    week_streak: streak = {}
-  } = learningTime;
-  const today = bangkokDate(now);
-  return /*#__PURE__*/(0, _jsxRuntime.jsxs)("section", {
-    className: `cls3-card2 cls3-today ${className}`,
-    "aria-labelledby": "cls3-today-title",
-    children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("h2", {
-      id: "cls3-today-title",
-      className: "cls-sr",
-      children: t(_i18n.messages.v2Today)
-    }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
-      className: "cls3-goal",
-      children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(GoalRing, {
-        minutes: mins,
-        goal: goal,
-        label: t(_i18n.messages.v2GoalAria, {
-          n: mins,
-          goal
-        })
-      }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
-        children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("h3", {
-          children: t(_i18n.messages.v2Goal)
-        }), /*#__PURE__*/(0, _jsxRuntime.jsx)("p", {
-          children: mins >= goal ? t(_i18n.messages.v2GoalDone) : t(_i18n.messages.v2GoalLeft, {
-            n: goal - mins
-          })
-        })]
-      })]
-    }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
-      className: "cls3-streak2",
-      children: [/*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
-        className: "cls3-streak2__head",
-        children: [/*#__PURE__*/(0, _jsxRuntime.jsxs)("b", {
-          children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_KitIcon.default, {
-            src: _icons.LocalFireDepartment,
-            size: 20
-          }), t(_i18n.messages.v2WeekStreak, {
-            n: streak.current || 0
-          })]
-        }), /*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
-          children: t(_i18n.messages.v2ThisWeek)
-        })]
-      }), /*#__PURE__*/(0, _jsxRuntime.jsx)("ul", {
-        className: "cls3-days",
-        children: days.map(d => {
-          const label = dayLabel(d.date, intl.locale);
-          const on = (d.minutes || 0) > 0;
-          const cls = [on && 'is-on', d.date === today && 'is-today'].filter(Boolean).join(' ');
-          return /*#__PURE__*/(0, _jsxRuntime.jsxs)("li", {
-            className: cls || undefined,
-            "aria-label": d.minutes == null ? label : t(_i18n.messages.v2DayAria, {
-              day: label,
-              n: d.minutes
-            }),
-            children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("i", {
-              "aria-hidden": "true",
-              children: on && /*#__PURE__*/(0, _jsxRuntime.jsx)(_KitIcon.default, {
-                src: _icons.Check,
-                size: 16
-              })
-            }), /*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
-              "aria-hidden": "true",
-              children: label
-            })]
-          }, d.date);
-        })
-      }), /*#__PURE__*/(0, _jsxRuntime.jsx)("p", {
-        children: t(_i18n.messages.v2StreakHint, {
-          n: streak.days_needed || 3
-        })
-      })]
-    })]
-  });
-};
-exports.TodayCard = TodayCard;
+exports.bangkokDate = bangkokDate;
 const learningTimeShape = exports.learningTimeShape = _propTypes.default.shape({
   today_minutes: _propTypes.default.number,
   goal_minutes: _propTypes.default.number,
@@ -256,93 +97,6 @@ const learningTimeShape = exports.learningTimeShape = _propTypes.default.shape({
     days_needed: _propTypes.default.number
   })
 });
-TodayCard.propTypes = {
-  learningTime: learningTimeShape.isRequired,
-  now: _propTypes.default.instanceOf(Date),
-  className: _propTypes.default.string
-};
-const TILE_ICON = {
-  todo: _icons.List,
-  progress: _icons.PlayArrow,
-  done: _icons.Check,
-  overdue: _icons.Warning
-};
-const Tile = ({
-  tone,
-  count,
-  pressed,
-  onClick,
-  index
-}) => {
-  const intl = (0, _i18n.useClassroomIntl)();
-  const ref = (0, _react.useRef)(null);
-  const shown = useCountUp(count, ref);
-  return /*#__PURE__*/(0, _jsxRuntime.jsx)("li", {
-    className: "cls3-rise",
-    style: {
-      '--i': index
-    },
-    children: /*#__PURE__*/(0, _jsxRuntime.jsxs)("button", {
-      ref: ref,
-      type: "button",
-      className: `cls3-tile cls3-tone--${tone}${count ? ' has-items' : ''}`,
-      "aria-pressed": pressed,
-      onClick: onClick,
-      children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
-        className: "cls3-tile__n",
-        "aria-hidden": "true",
-        children: shown
-      }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("span", {
-        className: "cls3-tile__l",
-        children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
-          className: "cls-sr",
-          children: `${count} `
-        }), intl.formatMessage(TONE_LABEL[tone])]
-      }), /*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
-        className: "cls3-tile__ic",
-        "aria-hidden": "true",
-        children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_KitIcon.default, {
-          src: TILE_ICON[tone],
-          size: 22
-        })
-      })]
-    })
-  });
-};
-Tile.propTypes = {
-  tone: _propTypes.default.oneOf(STATUS_TONES).isRequired,
-  count: _propTypes.default.number.isRequired,
-  pressed: _propTypes.default.bool.isRequired,
-  onClick: _propTypes.default.func.isRequired,
-  index: _propTypes.default.number.isRequired
-};
-
-// 4 status tiles; a tile is a filter (press again = all).
-const StatusTiles = ({
-  counts,
-  value = 'all',
-  onChange
-}) => {
-  const intl = (0, _i18n.useClassroomIntl)();
-  return /*#__PURE__*/(0, _jsxRuntime.jsx)("ul", {
-    className: "cls3-tiles",
-    "aria-label": intl.formatMessage(_i18n.messages.v2Tiles),
-    children: STATUS_TONES.map((tone, i) => /*#__PURE__*/(0, _jsxRuntime.jsx)(Tile, {
-      tone: tone,
-      index: i,
-      count: counts[tone] || 0,
-      pressed: value === tone,
-      onClick: () => onChange(value === tone ? 'all' : tone)
-    }, tone))
-  });
-};
-exports.StatusTiles = StatusTiles;
-StatusTiles.propTypes = {
-  counts: _propTypes.default.objectOf(_propTypes.default.number).isRequired,
-  value: _propTypes.default.oneOf(['all', ...STATUS_TONES]),
-  onChange: _propTypes.default.func.isRequired
-};
-
 // "Pick up where you left off" — the course to continue now (overdue first, then in progress, then to do).
 const ResumeHero = ({
   title,
@@ -561,46 +315,4 @@ LicenceCard.propTypes = {
     renew_by: _propTypes.default.string
   }),
   className: _propTypes.default.string
-};
-
-// Mon–Sun minutes as bars (Progress page "This week").
-const WeekColumns = ({
-  days = [],
-  now = new Date()
-}) => {
-  const intl = (0, _i18n.useClassroomIntl)();
-  const today = bangkokDate(now);
-  const max = Math.max(15, ...days.map(d => d.minutes || 0));
-  return /*#__PURE__*/(0, _jsxRuntime.jsx)("ul", {
-    className: "cls3-week",
-    children: days.map(d => {
-      const label = dayLabel(d.date, intl.locale);
-      const cls = [d.date === today && 'is-today', d.minutes == null && 'is-future'].filter(Boolean).join(' ');
-      const aria = d.minutes == null ? label : intl.formatMessage(_i18n.messages.v2DayAria, {
-        day: label,
-        n: d.minutes
-      });
-      return /*#__PURE__*/(0, _jsxRuntime.jsxs)("li", {
-        className: cls || undefined,
-        "aria-label": aria,
-        children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("i", {
-          "aria-hidden": "true",
-          style: {
-            height: `${Math.max(4, (d.minutes || 0) / max * 90)}px`
-          }
-        }), /*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
-          "aria-hidden": "true",
-          children: label
-        })]
-      }, d.date);
-    })
-  });
-};
-exports.WeekColumns = WeekColumns;
-WeekColumns.propTypes = {
-  days: _propTypes.default.arrayOf(_propTypes.default.shape({
-    date: _propTypes.default.string,
-    minutes: _propTypes.default.number
-  })),
-  now: _propTypes.default.instanceOf(Date)
 };

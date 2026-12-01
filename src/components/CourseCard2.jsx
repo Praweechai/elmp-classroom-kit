@@ -54,13 +54,14 @@ const CourseCard2 = ({
   const Link = useLinkComponent();
   const t = (m, v) => intl.formatMessage(m, v);
   const done = status === 'completed';
-  const action = (done && messages.review) || (status === 'not_started' && messages.start) || messages.continue;
+  // an overdue course nobody has opened is still a "Start" (same word as Upcoming deadlines)
+  const action = (done && messages.review) || (progress > 0 ? messages.continue : messages.start);
   const catKey = typeof category === 'string' ? category : category?.key;
   const coverStyle = !coverUrl && colour ? { background: `linear-gradient(135deg, ${colour}, ${colour}CC)` } : undefined;
   const meta = [
     t(messages.cardSelfPaced),
-    units != null && t(messages.units, { n: units }),
-    hours != null && t(messages.duration, { hours: formatHours(hours, intl.locale) }),
+    units > 0 && t(messages.units, { n: units }),
+    hours > 0 && t(messages.duration, { hours: formatHours(hours, intl.locale) }),
     dueAt && !done && t(messages.cardDue, { date: formatDate(dueAt, intl.locale) }),
   ].filter(Boolean).join(' · ');
   const pct = done ? 100 : Math.min(Math.round(progress), status === 'almost' ? 99 : 100);

@@ -11,10 +11,6 @@ const messages = (0, _reactIntl.defineMessages)({
     id: 'cls.brand',
     defaultMessage: 'Mission Hospital Learning'
   },
-  brandShort: {
-    id: 'cls.brand.short',
-    defaultMessage: 'Mission Hospital'
-  },
   brandHome: {
     id: 'cls.brand.home',
     defaultMessage: 'Mission Hospital Learning, go to My learning'
@@ -989,10 +985,6 @@ const messages = (0, _reactIntl.defineMessages)({
     id: 'cls.ml.list',
     defaultMessage: 'List view'
   },
-  mlFilters: {
-    id: 'cls.ml.filters',
-    defaultMessage: 'Filter by category'
-  },
   mlAll: {
     id: 'cls.ml.all',
     defaultMessage: 'All'
@@ -1000,18 +992,6 @@ const messages = (0, _reactIntl.defineMessages)({
   mlEmpty: {
     id: 'cls.ml.empty',
     defaultMessage: 'No courses in progress match this filter.'
-  },
-  mlAchievements: {
-    id: 'cls.ml.achievements',
-    defaultMessage: 'Latest achievements'
-  },
-  mlAchievementsAll: {
-    id: 'cls.ml.achievementsAll',
-    defaultMessage: 'View all achievements'
-  },
-  mlAchievementProgress: {
-    id: 'cls.ml.achievementProgress',
-    defaultMessage: '{n} of {max} so far'
   },
   mlLastActive: {
     id: 'cls.ml.lastActive',
@@ -1050,14 +1030,6 @@ const messages = (0, _reactIntl.defineMessages)({
     defaultMessage: 'General'
   },
   // Plan 5 · P5-2.03 — Courses, Grades, Progress, Certificates (S-101…S-104)
-  pageCoursesIntro: {
-    id: 'cls.pg.coursesIntro',
-    defaultMessage: 'Your required training and every course you can take.'
-  },
-  coursesFilterStatus: {
-    id: 'cls.courses.filterStatus',
-    defaultMessage: 'Filter by status'
-  },
   coursesFilter: {
     id: 'cls.courses.filter',
     defaultMessage: 'Filter courses…'
@@ -1073,10 +1045,6 @@ const messages = (0, _reactIntl.defineMessages)({
   coursesEmpty: {
     id: 'cls.courses.empty',
     defaultMessage: 'No courses found.'
-  },
-  coursesClear: {
-    id: 'cls.courses.clear',
-    defaultMessage: 'Clear filters'
   },
   pageGradesIntro: {
     id: 'cls.pg.gradesIntro',
@@ -1178,17 +1146,9 @@ const messages = (0, _reactIntl.defineMessages)({
     id: 'cls.pr.overallAria',
     defaultMessage: '{pct}% overall completion'
   },
-  prWeekly: {
-    id: 'cls.pr.weekly',
-    defaultMessage: 'Hours per week'
-  },
   prWeeklySub: {
     id: 'cls.pr.weeklySub',
     defaultMessage: 'Last 8 weeks · time in lessons'
-  },
-  prWeekBar: {
-    id: 'cls.pr.weekBar',
-    defaultMessage: 'Week of {date}: {hours} h'
   },
   prThisWeek: {
     id: 'cls.pr.thisWeek',
@@ -1221,22 +1181,6 @@ const messages = (0, _reactIntl.defineMessages)({
   certDialog: {
     id: 'cls.cert.dialog',
     defaultMessage: 'Certificate: {title}'
-  },
-  certPaperKicker: {
-    id: 'cls.cert.paperKicker',
-    defaultMessage: 'Certificate of Completion'
-  },
-  certPaperCertify: {
-    id: 'cls.cert.paperCertify',
-    defaultMessage: 'This is to certify that'
-  },
-  certPaperCompleted: {
-    id: 'cls.cert.paperCompleted',
-    defaultMessage: 'has successfully completed'
-  },
-  certPaperMeta: {
-    id: 'cls.cert.paperMeta',
-    defaultMessage: 'Issued {date} · ID {code}'
   },
   // Plan 5 · P5-3.01 — course player 3 (S-105): top bar, toolbar, outline panel, pager
   pl3BackLabel: {
@@ -1368,41 +1312,9 @@ const messages = (0, _reactIntl.defineMessages)({
     id: 'cls.v2.today',
     defaultMessage: 'Today'
   },
-  v2Goal: {
-    id: 'cls.v2.goal',
-    defaultMessage: 'Daily goal'
-  },
-  v2GoalUnit: {
-    id: 'cls.v2.goalUnit',
-    defaultMessage: '/ {goal} min'
-  },
-  v2GoalLeft: {
-    id: 'cls.v2.goalLeft',
-    defaultMessage: '{n, plural, one {# more minute to reach today’s goal} other {# more minutes to reach today’s goal}}'
-  },
-  v2GoalDone: {
-    id: 'cls.v2.goalDone',
-    defaultMessage: 'Goal reached — well done!'
-  },
-  v2GoalAria: {
-    id: 'cls.v2.goalAria',
-    defaultMessage: 'Today: {n} of {goal} minutes'
-  },
-  v2WeekStreak: {
-    id: 'cls.v2.weekStreak',
-    defaultMessage: '{n, plural, one {# week streak} other {# week streak}}'
-  },
   v2ThisWeek: {
     id: 'cls.v2.thisWeek',
     defaultMessage: 'This week'
-  },
-  v2StreakHint: {
-    id: 'cls.v2.streakHint',
-    defaultMessage: 'Learn on any {n} days a week to keep it — made for shift work.'
-  },
-  v2DayAria: {
-    id: 'cls.v2.dayAria',
-    defaultMessage: '{day}: {n} min'
   },
   v2MyCourses: {
     id: 'cls.v2.myCourses',
@@ -1480,45 +1392,13 @@ const messages = (0, _reactIntl.defineMessages)({
     id: 'cls.v2.hideDetails',
     defaultMessage: 'Hide details'
   },
-  v2UpToDate: {
-    id: 'cls.v2.upToDate',
-    defaultMessage: 'Am I up to date?'
-  },
-  v2ProgSub: {
-    id: 'cls.v2.progSub',
-    defaultMessage: 'What the hospital and your licence require, and when.'
-  },
   v2ActionN: {
     id: 'cls.v2.actionN',
     defaultMessage: '{n, plural, one {# item needs action} other {# items need action}}'
   },
-  v2ActionHint: {
-    id: 'cls.v2.actionHint',
-    defaultMessage: 'Start with the red ones — they are past their date.'
-  },
-  v2GroupEveryone: {
-    id: 'cls.v2.groupEveryone',
-    defaultMessage: 'Everyone'
-  },
-  v2GroupJob: {
-    id: 'cls.v2.groupJob',
-    defaultMessage: 'For my job'
-  },
   v2GroupRequired: {
     id: 'cls.v2.groupRequired',
     defaultMessage: 'Required training'
-  },
-  v2GroupCount: {
-    id: 'cls.v2.groupCount',
-    defaultMessage: '{ok} / {n} up to date'
-  },
-  v2Every: {
-    id: 'cls.v2.every',
-    defaultMessage: '{n, plural, =12 {Every year} =24 {Every 2 years} =36 {Every 3 years} other {Every # months}}'
-  },
-  v2Once: {
-    id: 'cls.v2.once',
-    defaultMessage: 'Once'
   },
   v2ValidUntil: {
     id: 'cls.v2.validUntil',
@@ -1528,10 +1408,6 @@ const messages = (0, _reactIntl.defineMessages)({
     id: 'cls.v2.renewBy',
     defaultMessage: 'Renew by {date}'
   },
-  v2Renew: {
-    id: 'cls.v2.renew',
-    defaultMessage: 'Renew'
-  },
   v2Minutes: {
     id: 'cls.v2.minutes',
     defaultMessage: '{n, plural, one {# minute} other {# minutes}}'
@@ -1539,14 +1415,6 @@ const messages = (0, _reactIntl.defineMessages)({
   v2StateOk: {
     id: 'cls.v2.state.ok',
     defaultMessage: 'Up to date'
-  },
-  v2StateSoon: {
-    id: 'cls.v2.state.soon',
-    defaultMessage: 'Renew soon'
-  },
-  v2StateDue: {
-    id: 'cls.v2.state.due',
-    defaultMessage: 'Due'
   },
   v2StateOverdue: {
     id: 'cls.v2.state.overdue',
@@ -1680,6 +1548,183 @@ const messages = (0, _reactIntl.defineMessages)({
   p4Minutes: {
     id: 'cls.p4.minutes',
     defaultMessage: '{n} min'
+  },
+  // Owner 2026-12-01: one course list, Progress page, honest page end, certificate = PDF
+  mlCategory: {
+    id: 'cls.ml.category',
+    defaultMessage: 'Category'
+  },
+  mlAllCategories: {
+    id: 'cls.ml.allCategories',
+    defaultMessage: 'All categories'
+  },
+  mlNoMatch: {
+    id: 'cls.ml.noMatch',
+    defaultMessage: 'No courses match.'
+  },
+  mlMore: {
+    id: 'cls.ml.more',
+    defaultMessage: 'Other courses'
+  },
+  mlMoreHint: {
+    id: 'cls.ml.moreHint',
+    defaultMessage: 'Not required for you. You can still take them.'
+  },
+  mlCaughtUp: {
+    id: 'cls.ml.caughtUp',
+    defaultMessage: 'You’re all caught up'
+  },
+  mlCaughtUpHint: {
+    id: 'cls.ml.caughtUpHint',
+    defaultMessage: 'Every required course is done. You can review any course below.'
+  },
+  p4Reading2: {
+    id: 'cls.p4.reading2',
+    defaultMessage: 'Not complete yet'
+  },
+  p4ReadingTodo: {
+    id: 'cls.p4.readingTodo',
+    defaultMessage: 'Read to the end of the page. It is ticked off a few seconds later.'
+  },
+  p4QuizOpen: {
+    id: 'cls.p4.quizOpen',
+    defaultMessage: 'Quiz not finished'
+  },
+  p4QuizTodo: {
+    id: 'cls.p4.quizTodo',
+    defaultMessage: 'Answer every question to finish this page.'
+  },
+  p4NotPassed: {
+    id: 'cls.p4.notPassed',
+    defaultMessage: 'Not passed yet'
+  },
+  p4QuizRetry: {
+    id: 'cls.p4.quizRetry',
+    defaultMessage: '{ok} of {n} correct. Read the hint, press Reset and try again.'
+  },
+  certLoadFailed: {
+    id: 'cls.cert.loadFailed',
+    defaultMessage: 'The certificate could not be opened.'
+  },
+  certOpenPdf: {
+    id: 'cls.cert.openPdf',
+    defaultMessage: 'Open the PDF'
+  },
+  pgTitle: {
+    id: 'cls.pg.title',
+    defaultMessage: 'My progress'
+  },
+  pgSub: {
+    id: 'cls.pg.sub',
+    defaultMessage: 'Where you are, what comes next, and when your training runs out.'
+  },
+  pgDueSoon: {
+    id: 'cls.pg.dueSoon',
+    defaultMessage: 'Due soon'
+  },
+  pgOnTrack: {
+    id: 'cls.pg.onTrack',
+    defaultMessage: 'On track. Keep going.'
+  },
+  pgDoNext: {
+    id: 'cls.pg.doNext',
+    defaultMessage: 'Do this next'
+  },
+  pgNumbers: {
+    id: 'cls.pg.numbers',
+    defaultMessage: 'My numbers'
+  },
+  pgCoursesDone: {
+    id: 'cls.pg.coursesDone',
+    defaultMessage: 'Courses completed'
+  },
+  pgQuizzes: {
+    id: 'cls.pg.quizzes',
+    defaultMessage: 'Quizzes passed'
+  },
+  pgCertificates: {
+    id: 'cls.pg.certificates',
+    defaultMessage: 'Certificates'
+  },
+  pgAverage: {
+    id: 'cls.pg.average',
+    defaultMessage: 'Average score'
+  },
+  pgTime: {
+    id: 'cls.pg.time',
+    defaultMessage: 'Learning time'
+  },
+  pgLast8: {
+    id: 'cls.pg.last8',
+    defaultMessage: 'Last 8 weeks'
+  },
+  pgNoTime: {
+    id: 'cls.pg.noTime',
+    defaultMessage: 'No learning time yet. It starts counting when you open a lesson.'
+  },
+  pgJourney: {
+    id: 'cls.pg.journey',
+    defaultMessage: 'Road to your certificates'
+  },
+  pgJourneySub: {
+    id: 'cls.pg.journeySub',
+    defaultMessage: 'Each course has four stops. The outlined stop is your next one.'
+  },
+  pgStopStart: {
+    id: 'cls.pg.stop.start',
+    defaultMessage: 'Start'
+  },
+  pgStopLessons: {
+    id: 'cls.pg.stop.lessons',
+    defaultMessage: 'Lessons'
+  },
+  pgStopQuiz: {
+    id: 'cls.pg.stop.quiz',
+    defaultMessage: 'Quiz'
+  },
+  pgStopCertificate: {
+    id: 'cls.pg.stop.certificate',
+    defaultMessage: 'Certificate'
+  },
+  pgStopDone: {
+    id: 'cls.pg.stop.done',
+    defaultMessage: 'done'
+  },
+  pgStopOpen: {
+    id: 'cls.pg.stop.open',
+    defaultMessage: 'not done'
+  },
+  pgCalendar: {
+    id: 'cls.pg.calendar',
+    defaultMessage: 'Training calendar'
+  },
+  pgCalendarSub: {
+    id: 'cls.pg.calendarSub',
+    defaultMessage: 'How long each required training stays valid, or how late it is.'
+  },
+  pgNoExpiry: {
+    id: 'cls.pg.noExpiry',
+    defaultMessage: 'No expiry date'
+  },
+  pgScores: {
+    id: 'cls.pg.scores',
+    defaultMessage: 'Quiz scores'
+  },
+  pgPassLine: {
+    id: 'cls.pg.passLine',
+    defaultMessage: 'Pass mark {pct}%'
+  },
+  pgNoScore: {
+    id: 'cls.pg.noScore',
+    defaultMessage: 'Not taken'
+  },
+  pgScorePass: {
+    id: 'cls.pg.scorePass',
+    defaultMessage: 'passed'
+  },
+  pgScoreLow: {
+    id: 'cls.pg.scoreLow',
+    defaultMessage: 'below the pass mark'
   }
 });
 var _default = exports.default = messages;

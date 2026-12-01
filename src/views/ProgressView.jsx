@@ -1,6 +1,6 @@
 import PropTypes from 'prop-types';
 import {
-  AssignmentInd, Check, PlayArrow, Schedule, Shield, VerifiedUser, Warning,
+  ArrowForward, CheckCircle, Quiz, Schedule, VerifiedUser, Warning, WorkspacePremium,
 } from '@openedx/paragon/icons';
 
 import {
@@ -9,76 +9,19 @@ import {
 import { Notice, Skeleton } from '../components/Feedback';
 import KitIcon from '../components/KitIcon';
 import {
-  LicenceCard, WeekColumns, learningTimeShape, usePageEnter,
+  LicenceCard, learningTimeShape, statusTone, usePageEnter,
 } from '../components/Learner21';
 import { useLinkComponent } from '../components/LinkContext';
 import PageStrip from '../components/PageStrip';
+import {
+  CourseJourney, STATES, ScoreChart, StateRing, TimeChart, TrainingCalendar, chartState,
+} from '../components/ProgressCharts';
+import { gradeRows } from './GradesView';
 
-// S-103 Progress 2.1 — "Am I up to date?" (Learner v2, doc 10 V-1.03, D-94): status line, requirement groups
-// (Everyone / For my job) with one row per requirement, licence CNEU card, this week's minutes.
-// Data: CA-17 `compliance` (groups + licence). Before CA-17 is switched on the page builds one "Required training"
-// group from CA-11 required courses. Week bars: CA-11 `learning_time` (Mon–Sun), else CA-16 8 weeks.
-
-const R = 54;
-const C = 2 * Math.PI * R;
-
-// Kept for other screens and the Plan 5 stories (kit 2.0 API).
-export const Donut = ({ pct, label }) => (
-  <svg className="cls3-donut" width="140" height="140" viewBox="0 0 140 140" role="img" aria-label={label}>
-    <circle cx="70" cy="70" r={R} fill="none" className="cls3-donut__track" strokeWidth="14" />
-    {pct > 0 && (
-      <circle
-        cx="70"
-        cy="70"
-        r={R}
-        fill="none"
-        className="cls3-donut__fill"
-        strokeWidth="14"
-        strokeDasharray={`${(C * pct) / 100} ${C}`}
-        strokeLinecap="round"
-        transform="rotate(-90 70 70)"
-      />
-    )}
-    <text x="70" y="78" textAnchor="middle" className="cls3-donut__num">{`${pct}%`}</text>
-  </svg>
-);
-Donut.propTypes = { pct: PropTypes.number.isRequired, label: PropTypes.string.isRequired };
-
-// Weekly minutes (CA-16, oldest first) as bars. Each bar has its own screen-reader line.
-export const WeekBars = ({ weeks }) => {
-  const intl = useClassroomIntl();
-  const max = Math.max(60, ...weeks.map((w) => w.minutes));
-  return (
-    <ul className="cls3-bars">
-      {weeks.map((w) => {
-        const hours = formatHours(w.minutes / 60, intl.locale);
-        const date = formatDate(w.week_start, intl.locale, { year: undefined });
-        return (
-          <li key={w.week_start}>
-            <span className="cls3-bars__val" aria-hidden="true">{w.minutes ? hours : ''}</span>
-            <span className="cls3-bars__col" aria-hidden="true">
-              <i style={{ height: `${(w.minutes / max) * 100}%` }} />
-            </span>
-            <span className="cls3-bars__lbl" aria-hidden="true">{date}</span>
-            <span className="cls-sr">{intl.formatMessage(messages.prWeekBar, { date, hours })}</span>
-          </li>
-        );
-      })}
-    </ul>
-  );
-};
-WeekBars.propTypes = {
-  weeks: PropTypes.arrayOf(PropTypes.shape({ week_start: PropTypes.string, minutes: PropTypes.number })).isRequired,
-};
-
-const STATE = {
-  ok: [Check, messages.v2StateOk],
-  soon: [Schedule, messages.v2StateSoon],
-  due: [Schedule, messages.v2StateDue],
-  overdue: [Warning, messages.v2StateOverdue],
-  in_progress: [PlayArrow, messages.v2StateInProgress],
-};
-const NEEDS_ACTION = ['overdue', 'due', 'soon'];
+// S-103 Progress (owner 2026-12-01: a progress page, not a second course list): status ring + what to do next,
+// four numbers, the road to each certificate, training calendar (14 months), quiz scores against the pass mark,
+// learning time. Data the page already had: CA-11 dashboard, CA-16 grades, CA-17 compliance, CA-07 certificates.
+// A part whose data is missing is not shown.
 
 // Before CA-17: CA-11 required courses → one group.
 export const fallbackGroups = (dashboard) => {
@@ -95,94 +38,48 @@ export const fallbackGroups = (dashboard) => {
   return items.length ? [{ key: 'required', items }] : [];
 };
 
-const GROUP = {
-  everyone: [Shield, messages.v2GroupEveryone],
-  job: [AssignmentInd, messages.v2GroupJob],
-  required: [Shield, messages.v2GroupRequired],
+const URGENCY = {
+  overdue: 0, soon: 1, due: 2, in_progress: 3, ok: 4,
 };
+// The requirement to do now: the most urgent state, then the earliest date.
+// Same date → the order of My Learning, so both pages name the same next course.
+export const nextItem = (items, order = []) => items.filter((i) => i.state !== 'ok')
+  .sort((a, b) => (URGENCY[a.state] - URGENCY[b.state]) || (a.date || '9999').localeCompare(b.date || '9999')
+    || (order.indexOf(a.course_key) - order.indexOf(b.course_key)))[0] || null;
 
-const ReqRow = ({ item, course }) => {
-  const intl = useClassroomIntl();
-  const Link = useLinkComponent();
-  const t = (m, v) => intl.formatMessage(m, v);
-  const [icon, stateLabel] = STATE[item.state] || STATE.due;
-  const name = localized(item.name, intl.locale);
-  const date = item.date ? formatDate(item.date, intl.locale) : null;
-  let when = null;
-  if (item.state === 'ok') {
-    when = date && <b>{t(messages.v2ValidUntil, { date })}</b>;
-  } else if (item.state === 'soon') {
-    when = date && <b className="is-soon">{t(messages.v2RenewBy, { date })}</b>;
-  } else if (item.state === 'overdue') {
-    when = date && <b className="is-late">{t(messages.cardDue, { date })}</b>;
-  } else if (date) {
-    when = <b>{t(messages.cardDue, { date })}</b>;
-  }
-  let action = messages.start;
-  if (item.state === 'ok') { action = messages.review; } else if (item.state === 'soon') {
-    action = messages.v2Renew;
-  } else if (item.state === 'in_progress' || ['in_progress', 'almost', 'due_soon', 'overdue'].includes(course?.status)) {
-    action = messages.continue;
-  }
-  let every = null;
-  if (item.every_months) { every = t(messages.v2Every, { n: item.every_months }); }
-  if (item.every_months === null) { every = t(messages.v2Once); }
-  const courseTitle = course ? localized(course.title, intl.locale) : null;
-  const sub = [course?.code, courseTitle !== name ? courseTitle : null, every].filter(Boolean).join(' · ');
-  const href = course?.resume_href || course?.href;
-  return (
-    <li className="cls3-req">
-      <span className={`cls3-req__st cls3-req__st--${item.state === 'in_progress' ? 'progress' : item.state}`}>
-        <KitIcon src={icon} size={16} />
-        <span className="cls-sr">{t(stateLabel)}</span>
-      </span>
-      <div>
-        <div className="cls3-req__name">{name}</div>
-        {sub && <div className="cls3-req__sub">{sub}</div>}
-      </div>
-      <div className="cls3-req__when">{when}</div>
-      {href ? (
-        <Link
-          className={`cls-btn cls-btn--sm ${NEEDS_ACTION.includes(item.state) ? 'cls-btn--primary' : 'cls-btn--secondary'}`}
-          href={href}
-          aria-label={t(messages.actionLabel, { action: t(action), title: name })}
-        >
-          {t(action)}
-        </Link>
-      ) : <span />}
-    </li>
-  );
-};
-ReqRow.propTypes = {
-  item: PropTypes.shape({
-    name: PropTypes.oneOfType([PropTypes.string, PropTypes.shape({})]),
-    course_key: PropTypes.string,
-    every_months: PropTypes.number,
-    state: PropTypes.string,
-    date: PropTypes.string,
-  }).isRequired,
-  course: PropTypes.shape({
-    code: PropTypes.string,
-    title: PropTypes.oneOfType([PropTypes.string, PropTypes.shape({})]),
-    status: PropTypes.string,
-    href: PropTypes.string,
-    resume_href: PropTypes.string,
-  }),
+const Stat = ({
+  icon, value, label, of,
+}) => (
+  <li className="cls3-pgstat cls3-rise">
+    <span className="cls3-pgstat__ic" aria-hidden="true"><KitIcon src={icon} size={22} /></span>
+    <div>
+      <b>{value}{of != null && <small>{` / ${of}`}</small>}</b>
+      <span>{label}</span>
+    </div>
+  </li>
+);
+Stat.propTypes = {
+  icon: PropTypes.elementType.isRequired,
+  value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
+  label: PropTypes.string.isRequired,
+  of: PropTypes.number,
 };
 
 const ProgressView = ({
-  dashboard, grades, compliance, status = 'ready', now, onRetry, features = {}, jobTitle,
+  dashboard, grades, compliance, certificates, status = 'ready', now, onRetry, features = {}, passMark = 60,
 }) => {
   const intl = useClassroomIntl();
+  const Link = useLinkComponent();
   const t = (m, v) => intl.formatMessage(m, v);
   const pageRef = usePageEnter([status]);
-  const intro = <PageStrip id="cls3-progress-strip" title={t(messages.v2UpToDate)}>{t(messages.v2ProgSub)}</PageStrip>;
+  const intro = <PageStrip id="cls3-progress-strip" title={t(messages.pgTitle)}>{t(messages.pgSub)}</PageStrip>;
   if (status === 'loading') {
     return (
       <div className="cls3-v2" aria-busy="true">
         {intro}
-        <Skeleton height={84} radius={16} />
-        <div className="cls3-prog2"><Skeleton height={360} radius={16} /><Skeleton height={240} radius={16} /></div>
+        <Skeleton height={236} radius={24} />
+        <div className="cls3-pgstats">{[0, 1, 2, 3].map((i) => <Skeleton key={i} height={84} radius={16} />)}</div>
+        <Skeleton height={320} radius={16} />
       </div>
     );
   }
@@ -191,64 +88,106 @@ const ProgressView = ({
   }
 
   const d = dashboard || {};
-  const courses = Object.fromEntries((d.courses || []).map((c) => [c.course_key, c]));
+  const byKey = Object.fromEntries((d.courses || []).map((c) => [c.course_key, c]));
   const groups = (features.compliance !== false && compliance?.groups) || fallbackGroups(d);
-  const all = groups.flatMap((g) => g.items);
-  const need = all.filter((i) => NEEDS_ACTION.includes(i.state)).length;
-  const week = features.streak !== false ? d.learning_time?.week_days : null;
-  const weeks = grades?.weekly_minutes;
-  const weekTotal = (week || []).reduce((s, x) => s + (x.minutes || 0), 0);
+  const items = groups.flatMap((g) => g.items.map((i) => ({ ...i, group: g.key })));
+  const counts = Object.fromEntries(STATES.map((k) => [k, items.filter((i) => chartState(i.state) === k).length]));
+  const need = counts.overdue + counts.soon;
+  const next = nextItem(items, (d.courses || []).map((c) => c.course_key));
+  const nextCourse = next && byKey[next.course_key];
+  const nextHref = nextCourse && (nextCourse.resume_href || nextCourse.href);
+
+  const earned = new Set((certificates || []).filter((c) => !c.revoked_at && c.course_key).map((c) => c.course_key));
+  const rows = gradeRows({ dashboard: d, grades, locale: intl.locale }).map((r) => {
+    const completed = statusTone(r.status) === 'done';
+    const passed = completed || (r.score != null && r.score >= passMark);
+    let note = r.progress > 0 ? t(messages.v2PctDone, { pct: r.progress }) : t(messages.v2StTodo);
+    if (completed && r.completedAt) {
+      note = t(messages.v2CompletedOn, { date: formatDate(r.completedAt, intl.locale) });
+    } else if (r.dueAt) {
+      note = `${note} · ${t(messages.cardDue, { date: formatDate(r.dueAt, intl.locale) })}`;
+    }
+    return {
+      ...r, tone: statusTone(r.status), completed, passed, note, certificate: earned.has(r.key),
+    };
+  }).sort((a, b) => (Number(a.completed) - Number(b.completed)) || (a.dueAt || '9999').localeCompare(b.dueAt || '9999'));
+
+  const done = rows.filter((r) => r.completed).length;
+  const quizzes = grades?.summary?.quizzes_passed || d.rings?.quizzes_passed;
+  const average = grades?.summary?.average_pct;
+  const weeks = grades?.weekly_minutes || [];
+  const days = (features.streak !== false && d.learning_time?.week_days) || [];
+  const minutes = weeks.reduce((s, w) => s + (w.minutes || 0), 0);
+  const timeText = minutes < 60 ? t(messages.p4Minutes, { n: minutes })
+    : t(messages.duration, { hours: formatHours(minutes / 60, intl.locale) });
+  const certCount = certificates ? (certificates.filter((c) => !c.revoked_at)).length : d.rings?.certificates;
 
   return (
     <div className="cls3-v2" ref={pageRef}>
       {intro}
-      <section className={`cls3-statusbar cls3-rise${need ? ' cls3-statusbar--warn' : ''}`} role="status">
-        <span className="cls3-statusbar__ic" aria-hidden="true"><KitIcon src={need ? Warning : VerifiedUser} size={26} /></span>
-        <div>
-          <h2>{need ? t(messages.v2ActionN, { n: need }) : t(messages.v2AllGood)}</h2>
-          {need > 0 && <p>{t(messages.v2ActionHint)}</p>}
+      <section className={`cls3-card2 cls3-pghero cls3-rise${need ? ' is-warn' : ''}`} aria-labelledby="cls3-pg-req">
+        <StateRing counts={counts} />
+        <div className="cls3-pghero__txt">
+          <h2 id="cls3-pg-req">{t(messages.v2GroupRequired)}</h2>
+          <p className="cls3-pghero__line" role="status">
+            <KitIcon src={need ? Warning : VerifiedUser} size={22} />
+            {need ? t(messages.v2ActionN, { n: need }) : t(next ? messages.pgOnTrack : messages.v2AllGood)}
+          </p>
+          {next && (
+            <div className="cls3-pghero__next">
+              <div>
+                <span>{t(messages.pgDoNext)}</span>
+                <b>{localized(nextCourse?.title || next.name, intl.locale)}</b>
+                {next.date && <small>{t(messages.cardDue, { date: formatDate(next.date, intl.locale) })}</small>}
+              </div>
+              {nextHref && (
+                <Link className="cls-btn cls-btn--primary" href={nextHref}>
+                  {t(nextCourse.units_done > 0 ? messages.continue : messages.start)}
+                  <KitIcon src={ArrowForward} size={18} />
+                </Link>
+              )}
+            </div>
+          )}
         </div>
       </section>
 
-      <div className="cls3-prog2">
-        <div>
-          {groups.length === 0 && <p className="cls3-empty">{t(messages.coursesEmpty)}</p>}
-          {groups.map((g) => {
-            const [icon, label] = GROUP[g.key] || GROUP.required;
-            const ok = g.items.filter((i) => i.state === 'ok').length;
-            return (
-              <section key={g.key} className="cls3-card2 cls3-group cls3-rise" aria-labelledby={`cls3-grp-${g.key}`}>
-                <div className="cls3-group__head">
-                  <h2 id={`cls3-grp-${g.key}`}>
-                    <span className="cls3-group__ic" aria-hidden="true"><KitIcon src={icon} size={20} /></span>
-                    {t(label)}
-                    {g.key === 'job' && jobTitle ? ` · ${jobTitle}` : ''}
-                  </h2>
-                  <span className="cls3-group__count">{t(messages.v2GroupCount, { ok, n: g.items.length })}</span>
-                </div>
-                <ul>
-                  {g.items.map((i) => <ReqRow key={`${g.key}-${i.course_key}`} item={i} course={courses[i.course_key]} />)}
-                </ul>
-              </section>
-            );
-          })}
-        </div>
-        <aside>
-          <LicenceCard licence={features.compliance !== false ? compliance?.licence : null} />
-          {week && week.length > 0 && (
-            <section className="cls3-card2 cls3-side2 cls3-rise" aria-labelledby="cls3-pr-week">
-              <h2 id="cls3-pr-week" className="cls3-card2__title">{t(messages.v2ThisWeek)}</h2>
-              <p className="cls3-note">{t(messages.v2Minutes, { n: weekTotal })}</p>
-              <WeekColumns days={week} now={now} />
-            </section>
-          )}
-          {(!week || week.length === 0) && weeks && weeks.length > 0 && (
-            <section className="cls3-card2 cls3-side2 cls3-rise" aria-labelledby="cls3-pr-weekly">
-              <h2 id="cls3-pr-weekly" className="cls3-card2__title">{t(messages.prWeekly)}</h2>
-              <WeekBars weeks={weeks} />
-            </section>
-          )}
-        </aside>
+      <ul className="cls3-pgstats" aria-label={t(messages.pgNumbers)}>
+        <Stat icon={CheckCircle} value={done} of={rows.length} label={t(messages.pgCoursesDone)} />
+        {quizzes && <Stat icon={Quiz} value={quizzes[0]} of={quizzes[1]} label={t(messages.pgQuizzes)} />}
+        {certCount != null && <Stat icon={WorkspacePremium} value={certCount} label={t(messages.pgCertificates)} />}
+        {average != null
+          ? <Stat icon={VerifiedUser} value={`${average}%`} label={t(messages.pgAverage)} />
+          : <Stat icon={Schedule} value={timeText} label={t(messages.pgTime)} />}
+      </ul>
+
+      <section className="cls3-card2 cls3-pgcard cls3-rise" aria-labelledby="cls3-pg-jny">
+        <h2 id="cls3-pg-jny" className="cls3-card2__title">{t(messages.pgJourney)}</h2>
+        <p className="cls3-note">{t(messages.pgJourneySub)}</p>
+        {rows.length ? <CourseJourney rows={rows} /> : <p className="cls3-empty">{t(messages.coursesEmpty)}</p>}
+      </section>
+
+      {items.length > 0 && (
+        <section className="cls3-card2 cls3-pgcard cls3-rise" aria-labelledby="cls3-pg-cal">
+          <h2 id="cls3-pg-cal" className="cls3-card2__title">{t(messages.pgCalendar)}</h2>
+          <p className="cls3-note">{t(messages.pgCalendarSub)}</p>
+          <TrainingCalendar items={items} now={now} />
+        </section>
+      )}
+
+      <div className="cls3-pgtwo">
+        {rows.length > 0 && (
+          <section className="cls3-card2 cls3-pgcard cls3-rise" aria-labelledby="cls3-pg-scores">
+            <h2 id="cls3-pg-scores" className="cls3-card2__title">{t(messages.pgScores)}</h2>
+            <ScoreChart rows={rows} passMark={passMark} />
+          </section>
+        )}
+        {(weeks.length > 0 || days.length > 0) && (
+          <section className="cls3-card2 cls3-pgcard cls3-rise" aria-labelledby="cls3-pg-time">
+            <h2 id="cls3-pg-time" className="cls3-card2__title">{t(messages.pgTime)}</h2>
+            <TimeChart weeks={weeks} days={days} now={now} />
+          </section>
+        )}
+        <LicenceCard licence={features.compliance !== false ? compliance?.licence : null} />
       </div>
     </div>
   );
@@ -259,8 +198,12 @@ ProgressView.propTypes = {
     courses: PropTypes.arrayOf(PropTypes.shape({})),
     deadlines: PropTypes.arrayOf(PropTypes.shape({})),
     learning_time: learningTimeShape,
+    rings: PropTypes.shape({}),
   }),
-  grades: PropTypes.shape({ // CA-16: 8-week bars when CA-11 learning_time is not there
+  grades: PropTypes.shape({ // CA-16: scores, quiz counts, 8 weeks of minutes
+    summary: PropTypes.shape({
+      quizzes_passed: PropTypes.arrayOf(PropTypes.number), average_pct: PropTypes.number,
+    }),
     weekly_minutes: PropTypes.arrayOf(PropTypes.shape({})),
   }),
   compliance: PropTypes.shape({ // CA-17 (D-94)
@@ -269,11 +212,12 @@ ProgressView.propTypes = {
     })),
     licence: LicenceCard.propTypes.licence,
   }),
+  certificates: PropTypes.arrayOf(PropTypes.shape({ course_key: PropTypes.string })), // CA-07
   status: PropTypes.oneOf(['loading', 'ready', 'error']),
   now: PropTypes.instanceOf(Date),
   onRetry: PropTypes.func,
   features: PropTypes.shape({ streak: PropTypes.bool, compliance: PropTypes.bool }),
-  jobTitle: PropTypes.string, // shown after "For my job", e.g. "Registered Nurse · ICU"
+  passMark: PropTypes.number,
 };
 
 export default ProgressView;

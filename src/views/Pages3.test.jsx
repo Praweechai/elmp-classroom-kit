@@ -1,85 +1,22 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { axe } from 'jest-axe';
+import { IntlProvider } from 'react-intl';
 
-import {
-  catalogue, compliance, grades, learningTime,
-} from '../__fixtures__/classroom2';
+import { compliance, grades, learningTime } from '../__fixtures__/classroom2';
 import { certificates, dashboard } from '../__fixtures__/portal';
 import { BANNED_WORDS, renderKit, visibleWords } from '../testUtils';
-import CoursesView, { entryToCard, statusGroup } from './CoursesView';
 import GradesView, { gradeRows } from './GradesView';
-import ProgressView, { fallbackGroups } from './ProgressView';
+import ProgressView, { fallbackGroups, nextItem } from './ProgressView';
 import CertificatesView2 from './CertificatesView2';
 
-// Plan 5 P5-2.03 — S-101 Courses, S-102 Grades, S-103 Progress, S-104 Certificates.
-// Kit 2.1 (Learner v2 V-1.03): tone chips, Grades rows, Progress 'Am I up to date?'.
+// Plan 5 P5-2.03 — S-102 Grades, S-103 Progress, S-104 Certificates.
+// Kit 2.1 (Learner v2 V-1.03): Grades rows; Progress charts and certificate = PDF (owner 2026-12-01).
 const now = new Date('2026-11-10T09:00:00+07:00');
+const choose = (box, option) => {
+  fireEvent.click(screen.getByRole('combobox', { name: new RegExp(`^${box}`) }));
+  fireEvent.click(screen.getByRole('option', { name: option }));
+};
 const cardTitles = () => screen.getAllByRole('article').map((a) => within(a).getByRole('heading').textContent);
-
-describe('CoursesView (S-101)', () => {
-  const view = (props = {}, locale = 'en') => renderKit(<CoursesView dashboard={dashboard.data} now={now} {...props} />, { locale });
-
-  it('Part 1: page strip, all CA-11 courses (required first), count; axe clean', async () => {
-    const { container } = view();
-    expect(screen.getByRole('heading', { name: 'Courses', level: 2 })).toBeInTheDocument();
-    expect(screen.getByText('Your required training and every course you can take.')).toBeInTheDocument();
-    expect(cardTitles()).toEqual([
-      'Infection Control & Hand Hygiene', 'Patient Safety Basics', 'Fire Safety on the Ward', 'Hospital Regulations',
-    ]);
-    expect(screen.getByRole('status')).toHaveTextContent('4 courses');
-    expect(await axe(container)).toHaveNoViolations();
-  });
-
-  it('status chips in the four D-92 tones; Required / Optional', () => {
-    view();
-    fireEvent.click(screen.getByRole('button', { name: 'In progress' }));
-    expect(cardTitles()).toEqual(['Infection Control & Hand Hygiene']);
-    expect(screen.getByRole('button', { name: 'In progress' })).toHaveClass('cls3-tone--progress');
-    fireEvent.click(screen.getByRole('button', { name: 'Overdue' }));
-    expect(cardTitles()).toEqual(['Patient Safety Basics']);
-    fireEvent.click(screen.getByRole('button', { name: 'Completed' }));
-    expect(cardTitles()).toEqual(['Hospital Regulations']);
-    fireEvent.click(screen.getByRole('button', { name: 'To do' }));
-    expect(cardTitles()).toEqual(['Fire Safety on the Ward']);
-    fireEvent.click(screen.getAllByRole('button', { name: 'All' })[0]);
-    fireEvent.click(screen.getByRole('button', { name: 'Required' }));
-    expect(cardTitles()).toEqual(['Infection Control & Hand Hygiene', 'Patient Safety Basics']);
-    fireEvent.click(screen.getByRole('button', { name: 'Optional' }));
-    expect(cardTitles()).toEqual(['Fire Safety on the Ward', 'Hospital Regulations']);
-  });
-
-  it('name filter (title or code), empty state with Clear filters', () => {
-    view({ initialQuery: 'psb' });
-    expect(cardTitles()).toEqual(['Patient Safety Basics']);
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Filter courses by name' }), { target: { value: 'zzz' } });
-    expect(screen.getByText('No courses found.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
-    expect(screen.getAllByRole('article')).toHaveLength(4);
-  });
-
-  it('Part 2 catalogue: open course shown, category from Explore, list view', () => {
-    view({ catalogue: catalogue.data, initialCategory: 'emergency' });
-    expect(cardTitles()).toEqual(['Fire Safety & Evacuation']);
-    fireEvent.click(screen.getAllByRole('button', { name: 'All' })[2]); // category pills
-    expect(screen.getAllByRole('article')).toHaveLength(4);
-    fireEvent.click(screen.getByRole('button', { name: 'List view' }));
-    expect(screen.getAllByRole('article')[0]).toHaveClass('cls3-course--list');
-  });
-
-  it('entryToCard: in_progress due within 7 days → due_soon; statusGroup', () => {
-    const e = { ...catalogue.data[0], learner_status: 'in_progress', due_at: '2026-11-14T23:59:59+07:00' };
-    expect(entryToCard(e, { locale: 'en', now }).status).toBe('due_soon');
-    expect(entryToCard(catalogue.data[3], { locale: 'th', now }).title).toBe('ความปลอดภัยจากอัคคีภัยและการอพยพ');
-    expect(['overdue', 'almost', 'due_soon', 'completed', 'not_started'].map(statusGroup))
-      .toEqual(['in_progress', 'in_progress', 'in_progress', 'completed', 'not_started']);
-  });
-
-  it('Thai, no platform words', () => {
-    const { container } = view({}, 'th');
-    expect(screen.getByRole('button', { name: 'ยังไม่เริ่ม' })).toBeInTheDocument();
-    expect(visibleWords(container)).not.toMatch(BANNED_WORDS);
-  });
-});
 
 describe('GradesView 2.1 (S-102)', () => {
   const rows = () => screen.getAllByRole('listitem').filter((li) => li.classList.contains('cls3-row'));
@@ -126,12 +63,12 @@ describe('GradesView 2.1 (S-102)', () => {
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search courses' }), { target: { value: 'reg1' } });
     expect(titles()).toEqual(['Hospital Regulations']);
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search courses' }), { target: { value: '' } });
-    fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: 'overdue' } });
+    choose('Status', 'Overdue');
     expect(titles()).toEqual(['Patient Safety Basics']);
-    fireEvent.change(screen.getByRole('combobox', { name: 'Status' }), { target: { value: 'all' } });
-    fireEvent.change(screen.getByRole('combobox', { name: 'Sort' }), { target: { value: 'name' } });
+    choose('Status', 'All');
+    choose('Sort', 'Title A–Z');
     expect(titles()[0]).toBe('Fire Safety on the Ward');
-    fireEvent.change(screen.getByRole('combobox', { name: 'Sort' }), { target: { value: 'due' } });
+    choose('Sort', 'Due date');
     expect(titles()[0]).toBe('Patient Safety Basics');
   });
 
@@ -153,78 +90,114 @@ describe('GradesView 2.1 (S-102)', () => {
   });
 });
 
-describe('ProgressView 2.1 — Am I up to date? (S-103)', () => {
+describe('ProgressView (S-103)', () => {
   const v2 = { ...dashboard.data, learning_time: learningTime };
   const wed = new Date('2026-11-11T09:00:00+07:00');
+  const full = (props = {}, locale = 'en') => renderKit(
+    <ProgressView
+      dashboard={v2}
+      compliance={compliance.data}
+      grades={grades.data}
+      certificates={certificates.data}
+      now={wed}
+      {...props}
+    />,
+    { locale },
+  );
 
-  it('CA-17: status line, Everyone + For my job groups, states, licence, this week; axe clean', async () => {
-    const { container } = renderKit(
-      <ProgressView dashboard={v2} compliance={compliance.data} now={wed} jobTitle="Registered Nurse · ICU" />,
-    );
-    expect(screen.getByRole('heading', { name: 'Am I up to date?', level: 2 })).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('4 items need action');
-    const everyone = screen.getByRole('region', { name: 'Everyone' });
-    expect(within(everyone).getByText('1 / 4 up to date')).toBeInTheDocument();
-    const inf = within(everyone).getAllByRole('listitem')[0];
-    expect(within(inf).getByText('Overdue')).toHaveClass('cls-sr');
-    expect(within(inf).getByText('Due 29 Oct 2026')).toHaveClass('is-late');
-    expect(within(inf).getByRole('link', { name: 'Continue: Infection Control & Hand Hygiene' })).toHaveClass('cls-btn--primary');
-    const pdpa = within(everyone).getAllByRole('listitem')[3];
-    expect(within(pdpa).getByText(/^Valid until 14 Sept? 2027$/)).toBeInTheDocument();
-    const job = screen.getByRole('region', { name: 'For my job · Registered Nurse · ICU' });
-    expect(within(job).getByText('Renew by 10 Dec 2026')).toHaveClass('is-soon');
-    expect(within(job).getByText(/Every 2 years/)).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'My licence' })).toBeInTheDocument();
-    const week = screen.getByRole('region', { name: 'This week' });
-    expect(within(week).getByText('20 minutes')).toBeInTheDocument();
-    expect(within(week).getAllByRole('listitem')).toHaveLength(7);
+  it('ring counts every state, says what to do next; axe clean', async () => {
+    const { container } = full();
+    expect(screen.getByRole('heading', { name: 'My progress', level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Up to date: 1, In progress: 1, Due soon: 3, Overdue: 1' })).toBeInTheDocument();
+    expect(screen.getByText('4 items need action')).toBeInTheDocument();
+    const req = screen.getByRole('region', { name: 'Required training' });
+    expect(within(req).getByText('Infection Control & Hand Hygiene')).toBeInTheDocument();
+    expect(within(req).getByRole('link', { name: 'Continue' })).toHaveAttribute('href', '#inf101');
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('before CA-17: one Required training group from CA-11 required courses; no licence', () => {
-    renderKit(<ProgressView dashboard={dashboard.data} now={now} />);
-    const req = screen.getByRole('region', { name: 'Required training' });
-    expect(within(req).getAllByRole('listitem')).toHaveLength(2);
-    expect(screen.getByRole('status')).toHaveTextContent('1 item needs action');
-    expect(screen.queryByRole('region', { name: 'My licence' })).toBeNull();
+  it('numbers: courses, quizzes, certificates, average', () => {
+    full();
+    const nums = within(screen.getByRole('list', { name: 'My numbers' })).getAllByRole('listitem').map((li) => li.textContent);
+    expect(nums).toEqual(['1 / 4Courses completed', '12 / 20Quizzes passed', '2Certificates', '91%Average score']);
+  });
+
+  it('road to the certificates: four stops per course', () => {
+    full();
+    const track = screen.getByRole('list', { name: 'Hospital Regulations' });
+    expect(within(track).getAllByRole('listitem')).toHaveLength(4);
+    expect(track.querySelectorAll('.is-on')).toHaveLength(3); // passed, no certificate in the list yet
+    expect(track.querySelector('.is-next')).toHaveTextContent('Certificate');
+    const fire = screen.getByRole('list', { name: 'Fire Safety on the Ward' });
+    expect(fire.querySelector('.is-next')).toHaveTextContent('Start');
+  });
+
+  it('training calendar: late and left days, valid-until', () => {
+    full();
+    const cal = screen.getByRole('region', { name: 'Training calendar' });
+    expect(within(cal).getByText('13 days late')).toBeInTheDocument();
+    expect(within(cal).getByText('29 days left')).toBeInTheDocument();
+    expect(within(cal).getByText(/^Valid until 14 Sept? 2027$/)).toBeInTheDocument();
+  });
+
+  it('scores against the pass mark; not taken is not a zero', () => {
+    full({ passMark: 90 });
+    const box = screen.getByRole('region', { name: 'Quiz scores' });
+    expect(within(box).getByText('Pass mark 90%')).toBeInTheDocument();
+    const row = (name) => within(box).getAllByRole('listitem').find((li) => li.textContent.includes(name));
+    expect(row('Infection')).toHaveClass('is-ok');
+    expect(row('Hospital')).toHaveClass('is-low');
+    expect(row('Fire')).toHaveClass('is-empty');
+    expect(row('Fire')).toHaveTextContent('Not taken');
+  });
+
+  it('learning time: 8 weeks, then this week; weeks may arrive later', () => {
+    const { rerender } = renderKit(<ProgressView dashboard={v2} now={wed} />);
+    expect(screen.getByRole('region', { name: 'Learning time' })).toHaveTextContent('20 minutes');
+    rerender(<IntlProvider locale="en"><ProgressView dashboard={v2} grades={grades.data} now={wed} /></IntlProvider>);
+    const time = screen.getByRole('region', { name: 'Learning time' });
+    expect(within(time).getAllByRole('img')).toHaveLength(8);
+    expect(within(time).getByRole('img', { name: '9 Nov: 1.6 h' })).toBeInTheDocument();
+    fireEvent.click(within(time).getByRole('button', { name: 'This week' }));
+    expect(within(time).getAllByRole('img')).toHaveLength(7);
+  });
+
+  it('before CA-17: CA-11 required courses; compliance switched off too; all up to date', () => {
+    const { unmount } = renderKit(<ProgressView dashboard={dashboard.data} now={now} />);
+    expect(screen.getByText('1 item needs action')).toBeInTheDocument();
     expect(fallbackGroups(dashboard.data)[0].items.map((i) => i.state)).toEqual(['in_progress', 'overdue']);
-  });
-
-  it('compliance switched off → fallback; CA-16 8-week bars when no learning_time', () => {
-    renderKit(
-      <ProgressView
-        dashboard={dashboard.data}
-        grades={grades.data}
-        compliance={compliance.data}
-        features={{ compliance: false }}
-        now={now}
-      />,
-    );
-    expect(screen.getByRole('region', { name: 'Required training' })).toBeInTheDocument();
-    const weekly = screen.getByRole('region', { name: 'Hours per week' });
-    expect(within(weekly).getAllByRole('listitem')).toHaveLength(8);
-    expect(within(weekly).getByText('Week of 9 Nov: 1.6 h')).toBeInTheDocument();
-  });
-
-  it('all up to date', () => {
+    unmount();
     const ok = { groups: [{ key: 'everyone', items: [{ ...compliance.data.groups[0].items[3] }] }], licence: null };
     renderKit(<ProgressView dashboard={dashboard.data} compliance={ok} now={now} />);
-    expect(screen.getByRole('status')).toHaveTextContent('You are up to date. Nice work!');
+    expect(screen.getByText('You are up to date. Nice work!')).toBeInTheDocument();
+  });
+
+  it('nextItem: most urgent, earliest, then the order of My Learning', () => {
+    const i = (key, state, date) => ({ course_key: key, state, date });
+    expect(nextItem([i('a', 'ok'), i('b', 'soon', '2026-01-01'), i('c', 'overdue', '2026-05-01')]).course_key).toBe('c');
+    expect(nextItem([i('x', 'overdue', '2026-05-01'), i('y', 'overdue', '2026-05-01')], ['y', 'x']).course_key).toBe('y');
+    expect(nextItem([i('a', 'ok')])).toBeNull();
   });
 
   it('Thai, no platform words', () => {
-    const { container } = renderKit(<ProgressView dashboard={v2} compliance={compliance.data} now={now} />, { locale: 'th' });
-    expect(screen.getByRole('heading', { name: 'ฉันทำครบตามกำหนดหรือยัง?' })).toBeInTheDocument();
+    const { container } = full({}, 'th');
+    expect(screen.getByRole('heading', { name: 'ความก้าวหน้าของฉัน' })).toBeInTheDocument();
     expect(visibleWords(container)).not.toMatch(BANNED_WORDS);
   });
 });
 
 describe('CertificatesView2 (S-104)', () => {
+  const loadPdf = jest.fn();
+  beforeEach(() => {
+    loadPdf.mockReset().mockResolvedValue(new Blob(['%PDF'], { type: 'application/pdf' }));
+    URL.createObjectURL = jest.fn(() => 'blob:cert');
+    URL.revokeObjectURL = jest.fn();
+  });
   const view = (props = {}) => renderKit(
     <CertificatesView2
       items={certificates.data}
       courses={dashboard.data.courses}
-      learnerName="Nok Srisuk"
+      loadPdf={loadPdf}
       verifyUrl="/certificates/verify"
       {...props}
     />,
@@ -242,18 +215,29 @@ describe('CertificatesView2 (S-104)', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('View opens the certificate paper; Esc closes and focus returns', () => {
+  it('View shows the PDF itself; Esc closes and focus returns', async () => {
     view();
     const btn = screen.getByRole('button', { name: 'View: Records & PDPA 2026' });
     btn.focus();
     fireEvent.click(btn);
     const dialog = screen.getByRole('dialog', { name: 'Certificate: Records & PDPA 2026' });
-    expect(within(dialog).getByText('Nok Srisuk')).toBeInTheDocument();
-    expect(within(dialog).getByText('Issued 2 Nov 2026 · ID ELMP-2026-7KQ4-9XTD')).toBeInTheDocument();
+    const frame = await within(dialog).findByTitle('Certificate: Records & PDPA 2026');
+    expect(frame.getAttribute('src')).toMatch(/^blob:cert#/);
+    expect(loadPdf).toHaveBeenCalledWith(certificates.data[0]);
     expect(within(dialog).getByRole('button', { name: 'Close' })).toHaveFocus();
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:cert');
     expect(btn).toHaveFocus();
+  });
+
+  it('View: a failed load says so and can be tried again', async () => {
+    loadPdf.mockRejectedValueOnce(new Error('410'));
+    view();
+    fireEvent.click(screen.getByRole('button', { name: 'View: Records & PDPA 2026' }));
+    expect(await screen.findByText('The certificate could not be opened.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /try again/i }));
+    expect(await screen.findByTitle('Certificate: Records & PDPA 2026')).toBeInTheDocument();
   });
 
   it('download from the card; filter Roadmap hides locked cards', async () => {

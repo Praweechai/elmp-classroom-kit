@@ -34,6 +34,7 @@ export function createPortalClient({
   baseUrl, httpClient, enabled = true, now = () => Date.now(),
 }) {
   const cache = new Map();
+  const pending = new Map(); // path → request on its way (the frame and the page ask for the same data together)
   const config = (extra = {}) => ({
     withCredentials: true,
     timeout: TIMEOUT_MS,
@@ -57,12 +58,17 @@ export function createPortalClient({
   async function cached(path, { force = false } = {}) {
     const hit = cache.get(path);
     if (!force && hit && now() - hit.at < CACHE_MS) { return hit.data; }
-    const data = await request('get', path);
-    cache.set(path, { at: now(), data });
-    return data;
+    if (!force && pending.has(path)) { return pending.get(path); }
+    const call = request('get', path).then((data) => {
+      if (pending.get(path) === call) { cache.set(path, { at: now(), data }); }
+      return data;
+    }).finally(() => { if (pending.get(path) === call) { pending.delete(path); } });
+    pending.set(path, call);
+    return call;
   }
 
-  const invalidate = (prefix = '') => [...cache.keys()].filter((k) => k.startsWith(prefix)).forEach((k) => cache.delete(k));
+  const invalidate = (prefix = '') => [cache, pending].forEach((m) => [...m.keys()]
+    .filter((k) => k.startsWith(prefix)).forEach((k) => m.delete(k)));
 
   return {
     enabled: Boolean(enabled && baseUrl),
@@ -83,7 +89,7 @@ export function createPortalClient({
       const data = await request('post', '/progress/refresh', { course_key: courseKey });
       invalidate('/training');
       invalidate('/hours');
-      invalidate('/dashboard');
+      ['/dashboard', '/grades', '/compliance', '/certificates', '/catalogue'].forEach((x) => invalidate(x));
       return data;
     },
     // Plan 4: CA-11 home dashboard (one call, cached 60 s) and CA-12 time on task (D-67).
@@ -91,6 +97,13 @@ export function createPortalClient({
     activity: ({ courseKey, seconds, day }) => request('post', '/activity', { course_key: courseKey, seconds, day }),
     activityUrl: () => (enabled && baseUrl ? `${baseUrl.replace(/\/$/, '')}/activity` : null),
     certificateLink: (code) => request('post', `/certificates/${encodeURIComponent(code)}/link`),
+    // The PDF itself (View + Download use this one file). The signed link is the permission: no cookies sent.
+    certificatePdf: async (code, { view = false } = {}) => {
+      const link = await request('post', `/certificates/${encodeURIComponent(code)}/link`);
+      const res = await fetch((view && link.data.view_url) || link.data.url, { credentials: 'omit' });
+      if (!res.ok) { throw toPortalError({ response: { status: res.status } }); }
+      return res.blob();
+    },
     markRead: (id) => request('post', `/notifications/${encodeURIComponent(id)}/read`),
     markAllRead: () => request('post', '/notifications/read-all'),
     // Learner v2 (doc 10 §7, built in V-6): CA-16 grades rows + CA-17 "Am I up to date?" (cached 60 s).

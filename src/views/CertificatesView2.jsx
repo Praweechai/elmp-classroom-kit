@@ -23,14 +23,30 @@ import { NO_ACCESS } from './HomeView';
 const FILTERS = [[null, messages.filterAll], ['roadmap', messages.filterRoadmap], ['course', messages.filterCourse]];
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-// Certificate paper in a modal dialog: focus trap, Esc / scrim / Close button close it, focus goes back.
+// Owner 2026-12-01: View shows the same PDF that Download saves (one file, from the Portal), never a drawn copy.
+// `loadPdf(certificate)` → a Blob. Browsers without a PDF viewer get an "Open the PDF" link.
 export const CertificateDialog = ({
-  certificate, learnerName, logoUrl, onClose, onDownload,
+  certificate, loadPdf, onClose, onDownload,
 }) => {
   const intl = useClassroomIntl();
   const t = (m, v) => intl.formatMessage(m, v);
   const box = useRef(null);
   const title = localized(certificate.title, intl.locale);
+  const [pdf, setPdf] = useState({ status: 'loading' });
+  const [tries, setTries] = useState(0);
+  const inline = typeof navigator === 'undefined' || navigator.pdfViewerEnabled !== false;
+
+  useEffect(() => {
+    let alive = true;
+    let url;
+    setPdf({ status: 'loading' });
+    Promise.resolve().then(() => loadPdf(certificate)).then((blob) => {
+      if (!alive) { return; }
+      url = URL.createObjectURL(blob);
+      setPdf({ status: 'ready', url });
+    }).catch(() => { if (alive) { setPdf({ status: 'error' }); } });
+    return () => { alive = false; if (url) { URL.revokeObjectURL(url); } };
+  }, [certificate, loadPdf, tries]);
 
   useEffect(() => {
     const back = document.activeElement;
@@ -50,26 +66,22 @@ export const CertificateDialog = ({
   return (
     <div className="cls-root cls3-modal">
       <button type="button" className="cls-scrim" aria-label={t(messages.close)} tabIndex={-1} onClick={onClose} />
-      <div ref={box} className="cls3-modal__box" role="dialog" aria-modal="true" aria-labelledby="cls3-cert-dialog-title">
+      <div ref={box} className="cls3-modal__box cls3-modal__box--pdf" role="dialog" aria-modal="true" aria-labelledby="cls3-cert-dialog-title">
         <h2 id="cls3-cert-dialog-title" className="cls-sr">{t(messages.certDialog, { title })}</h2>
         <button type="button" className="cls-icon-btn cls3-modal__close" onClick={onClose} aria-label={t(messages.close)} data-autofocus>
           <KitIcon src={Close} size={20} />
         </button>
-        <div className="cls3-paper">
-          {logoUrl ? <img className="cls3-paper__logo" src={logoUrl} alt={t(messages.brand)} /> : <p className="cls3-paper__brand">{t(messages.brand)}</p>}
-          <p className="cls3-paper__kicker">{t(messages.certPaperKicker)}</p>
-          <p>{t(messages.certPaperCertify)}</p>
-          {learnerName && <p className="cls3-paper__name">{learnerName}</p>}
-          <p>{t(messages.certPaperCompleted)}</p>
-          <p className="cls3-paper__course">{title}</p>
-          <p className="cls3-paper__meta">
-            {certificate.code
-              ? t(messages.certPaperMeta, {
-                date: formatDate(certificate.issued_at, intl.locale), code: certificate.code,
-              })
-              : t(messages.certificateIssued, { date: formatDate(certificate.issued_at, intl.locale) })}
-          </p>
-          <div className="cls3-paper__sign"><span>{t(messages.brandShort)}</span><i aria-hidden="true" /></div>
+        <div className="cls3-pdf" aria-busy={pdf.status === 'loading'}>
+          {pdf.status === 'loading' && <Skeleton height="100%" radius={8} />}
+          {pdf.status === 'error' && (
+            <Notice onRetry={() => setTries((n) => n + 1)}>{t(messages.certLoadFailed)}</Notice>
+          )}
+          {pdf.status === 'ready' && inline && (
+            <iframe title={t(messages.certDialog, { title })} src={`${pdf.url}#toolbar=0&navpanes=0&view=Fit`} />
+          )}
+          {pdf.status === 'ready' && !inline && (
+            <a className="cls-btn cls-btn--secondary" href={pdf.url} target="_blank" rel="noopener noreferrer">{t(messages.certOpenPdf)}</a>
+          )}
         </div>
         {onDownload && (
           <div className="cls3-modal__acts">
@@ -88,8 +100,7 @@ CertificateDialog.propTypes = {
     title: PropTypes.oneOfType([PropTypes.string, PropTypes.shape({})]),
     issued_at: PropTypes.string,
   }).isRequired,
-  learnerName: PropTypes.string,
-  logoUrl: PropTypes.string,
+  loadPdf: PropTypes.func.isRequired,
   onClose: PropTypes.func.isRequired,
   onDownload: PropTypes.func,
 };
@@ -130,6 +141,7 @@ const EarnedCard = ({
           {revoked
             ? t(messages.certificateRevoked, { date: formatDate(certificate.revoked_at, intl.locale) })
             : t(messages.certificateIssued, { date: formatDate(certificate.issued_at, intl.locale) })}
+          {!revoked && certificate.expires_on && ` · ${t(messages.v2ValidUntil, { date: formatDate(certificate.expires_on, intl.locale) })}`}
         </p>
         {certificate.code && (
           <p className="cls3-certcard__code">
@@ -149,6 +161,7 @@ const EarnedCard = ({
                 <button
                   type="button"
                   className="cls-btn cls-btn--primary cls-btn--sm"
+                  hidden={!onView}
                   onClick={() => onView(certificate)}
                   aria-label={t(messages.actionLabel, { action: t(messages.certificateView), title })}
                 >
@@ -187,10 +200,11 @@ EarnedCard.propTypes = {
     code: PropTypes.string,
     title: PropTypes.oneOfType([PropTypes.string, PropTypes.shape({})]),
     issued_at: PropTypes.string,
+    expires_on: PropTypes.string,
     revoked_at: PropTypes.string,
     url: PropTypes.string,
   }).isRequired,
-  onView: PropTypes.func.isRequired,
+  onView: PropTypes.func,
   onDownload: PropTypes.func,
   onCopied: PropTypes.func,
   verifyUrl: PropTypes.string,
@@ -226,7 +240,7 @@ LockedCard.propTypes = {
 };
 
 const CertificatesView2 = ({
-  items = [], courses = [], status = 'ready', error, learnerName, logoUrl, verifyUrl, onDownload, onCopied, onRetry,
+  items = [], courses = [], status = 'ready', error, verifyUrl, loadPdf, onDownload, onCopied, onRetry,
 }) => {
   const intl = useClassroomIntl();
   const t = (m, v) => intl.formatMessage(m, v);
@@ -283,7 +297,7 @@ const CertificatesView2 = ({
                 <EarnedCard
                   key={c.code || c.course_key}
                   certificate={c}
-                  onView={setOpen}
+                  onView={loadPdf ? setOpen : undefined}
                   onDownload={onDownload}
                   onCopied={onCopied}
                   verifyUrl={verifyUrl}
@@ -297,8 +311,7 @@ const CertificatesView2 = ({
       {open && (
         <CertificateDialog
           certificate={open}
-          learnerName={learnerName}
-          logoUrl={logoUrl}
+          loadPdf={loadPdf}
           onClose={close}
           onDownload={onDownload}
         />
@@ -312,9 +325,8 @@ CertificatesView2.propTypes = {
   courses: PropTypes.arrayOf(PropTypes.shape({ course_key: PropTypes.string, status: PropTypes.string })), // CA-11
   status: PropTypes.oneOf(['loading', 'ready', 'refreshing', 'error']),
   error: PropTypes.shape({ code: PropTypes.string }),
-  learnerName: PropTypes.string,
-  logoUrl: PropTypes.string,
   verifyUrl: PropTypes.string,
+  loadPdf: PropTypes.func, // certificate → Blob of its PDF (View); without it View is hidden
   onDownload: PropTypes.func,
   onCopied: PropTypes.func,
   onRetry: PropTypes.func,

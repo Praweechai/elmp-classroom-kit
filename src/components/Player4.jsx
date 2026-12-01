@@ -287,25 +287,38 @@ const unitShape = PropTypes.shape({
   locked: PropTypes.bool,
 });
 
+// `complete` (the same truth as the tick in the outline) decides "done"; `left` only says what is still to do.
+// Owner 2026-12-01: a page is never called complete before the outline ticks it, and a graded page not passed yet
+// shows its score instead ("1 of 3 correct").
 export const EndCard = ({
-  left, complete = false, next, prev, onNavigate,
+  left, complete = false, quiz, next, prev, onNavigate,
 }) => {
   const intl = useClassroomIntl();
   const Link = useLinkComponent();
   const t = (m, v) => intl.formatMessage(m, v);
-  // left === null: the page has no ELMP blocks (or the frame did not say) → nothing to wait for
   const items = left ? leftText(intl, left) : [];
-  const ok = items.length === 0;
+  const ok = complete && items.length === 0;
+  let todo = items.join(' · ');
+  let title = messages.p4AlmostThere;
+  if (!todo && quiz?.answered) {
+    title = messages.p4NotPassed;
+    todo = t(messages.p4QuizRetry, { ok: quiz.earned, n: quiz.possible });
+  } else if (!todo && quiz) {
+    title = messages.p4QuizOpen;
+    todo = t(messages.p4QuizTodo);
+  } else if (!todo) {
+    title = messages.p4Reading2;
+    todo = t(messages.p4ReadingTodo);
+  }
   const go = (u) => () => onNavigate?.(u);
   const nextOpen = next && !next.locked && next.href;
-  const savedLine = complete ? t(messages.p4PageSaved) : '';
   return (
     <section className={`cls-root cls4-end${ok ? ' is-ok' : ''}`} aria-live="polite">
       <div className="cls4-end__st">
         <KitIcon src={ok ? CheckCircle : Schedule} size={24} />
         <div>
-          <b>{t(ok ? messages.p4PageDone : messages.p4AlmostThere)}</b>
-          <small>{ok ? savedLine : items.join(' · ')}</small>
+          <b>{t(ok ? messages.p4PageDone : title)}</b>
+          <small>{ok ? t(messages.p4PageSaved) : todo}</small>
         </div>
       </div>
       {nextOpen && (
@@ -328,7 +341,10 @@ export const EndCard = ({
 };
 EndCard.propTypes = {
   left: PropTypes.arrayOf(PropTypes.string), // block kinds still open on this page; null = unknown / none
-  complete: PropTypes.bool, // Open edX completion of the unit (the truth for ticks)
+  complete: PropTypes.bool, // same truth as the tick in the outline
+  quiz: PropTypes.shape({ // graded page: the learner's points so far
+    earned: PropTypes.number, possible: PropTypes.number, answered: PropTypes.bool,
+  }),
   next: unitShape,
   prev: unitShape,
   onNavigate: PropTypes.func,

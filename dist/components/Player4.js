@@ -461,9 +461,14 @@ const unitShape = _propTypes.default.shape({
   number: _propTypes.default.string,
   locked: _propTypes.default.bool
 });
+
+// `complete` (the same truth as the tick in the outline) decides "done"; `left` only says what is still to do.
+// Owner 2026-12-01: a page is never called complete before the outline ticks it, and a graded page not passed yet
+// shows its score instead ("1 of 3 correct").
 const EndCard = ({
   left,
   complete = false,
+  quiz,
   next,
   prev,
   onNavigate
@@ -471,12 +476,25 @@ const EndCard = ({
   const intl = (0, _i18n.useClassroomIntl)();
   const Link = (0, _LinkContext.useLinkComponent)();
   const t = (m, v) => intl.formatMessage(m, v);
-  // left === null: the page has no ELMP blocks (or the frame did not say) → nothing to wait for
   const items = left ? leftText(intl, left) : [];
-  const ok = items.length === 0;
+  const ok = complete && items.length === 0;
+  let todo = items.join(' · ');
+  let title = _i18n.messages.p4AlmostThere;
+  if (!todo && quiz?.answered) {
+    title = _i18n.messages.p4NotPassed;
+    todo = t(_i18n.messages.p4QuizRetry, {
+      ok: quiz.earned,
+      n: quiz.possible
+    });
+  } else if (!todo && quiz) {
+    title = _i18n.messages.p4QuizOpen;
+    todo = t(_i18n.messages.p4QuizTodo);
+  } else if (!todo) {
+    title = _i18n.messages.p4Reading2;
+    todo = t(_i18n.messages.p4ReadingTodo);
+  }
   const go = u => () => onNavigate?.(u);
   const nextOpen = next && !next.locked && next.href;
-  const savedLine = complete ? t(_i18n.messages.p4PageSaved) : '';
   return /*#__PURE__*/(0, _jsxRuntime.jsxs)("section", {
     className: `cls-root cls4-end${ok ? ' is-ok' : ''}`,
     "aria-live": "polite",
@@ -487,9 +505,9 @@ const EndCard = ({
         size: 24
       }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
         children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("b", {
-          children: t(ok ? _i18n.messages.p4PageDone : _i18n.messages.p4AlmostThere)
+          children: t(ok ? _i18n.messages.p4PageDone : title)
         }), /*#__PURE__*/(0, _jsxRuntime.jsx)("small", {
-          children: ok ? savedLine : items.join(' · ')
+          children: ok ? t(_i18n.messages.p4PageSaved) : todo
         })]
       })]
     }), nextOpen && /*#__PURE__*/(0, _jsxRuntime.jsxs)(Link, {
@@ -524,7 +542,13 @@ EndCard.propTypes = {
   left: _propTypes.default.arrayOf(_propTypes.default.string),
   // block kinds still open on this page; null = unknown / none
   complete: _propTypes.default.bool,
-  // Open edX completion of the unit (the truth for ticks)
+  // same truth as the tick in the outline
+  quiz: _propTypes.default.shape({
+    // graded page: the learner's points so far
+    earned: _propTypes.default.number,
+    possible: _propTypes.default.number,
+    answered: _propTypes.default.bool
+  }),
   next: unitShape,
   prev: unitShape,
   onNavigate: _propTypes.default.func

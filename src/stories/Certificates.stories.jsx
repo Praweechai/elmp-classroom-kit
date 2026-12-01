@@ -1,20 +1,19 @@
 import { useState } from 'react';
 import PropTypes from 'prop-types';
 
-import storyLogo from './logo';
 import { Page3 } from './page3';
-import { CertificateDialog, CertificatesView2, kitLanguage } from '../index';
+import { CertificateDialog, CertificatesView2 } from '../index';
 import { certificates, dashboard } from '../__fixtures__/portal';
 
 // Plan 5 S-104 Certificates: earned cards (View dialog, Download, Verify), revoked, locked (course not finished).
-const name = (locale) => (kitLanguage(locale) === 'th' ? 'นก ศรีสุข' : 'Nok Srisuk');
+// stories have no Portal: an empty PDF stands in
+const loadPdf = () => Promise.resolve(new Blob(['%PDF-1.4'], { type: 'application/pdf' }));
 const page = (locale, props) => (
   <Page3 current="certificates" locale={locale}>
     <CertificatesView2
       items={certificates.data}
       courses={dashboard.data.courses}
-      learnerName={name(locale)}
-      logoUrl={storyLogo}
+      loadPdf={loadPdf}
       verifyUrl="#verify"
       onDownload={() => {}}
       {...props}
@@ -36,8 +35,7 @@ const DialogDemo = ({ locale }) => {
       {open && (
         <CertificateDialog
           certificate={certificates.data[0]}
-          learnerName={name(locale)}
-          logoUrl={storyLogo}
+          loadPdf={loadPdf}
           onClose={() => setOpen(false)}
           onDownload={() => {}}
         />

@@ -22,11 +22,11 @@ function _interopRequireDefault(e) { return e && e.__esModule ? e : { default: e
 const FILTERS = [[null, _i18n.messages.filterAll], ['roadmap', _i18n.messages.filterRoadmap], ['course', _i18n.messages.filterCourse]];
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-// Certificate paper in a modal dialog: focus trap, Esc / scrim / Close button close it, focus goes back.
+// Owner 2026-12-01: View shows the same PDF that Download saves (one file, from the Portal), never a drawn copy.
+// `loadPdf(certificate)` → a Blob. Browsers without a PDF viewer get an "Open the PDF" link.
 const CertificateDialog = ({
   certificate,
-  learnerName,
-  logoUrl,
+  loadPdf,
   onClose,
   onDownload
 }) => {
@@ -34,6 +34,40 @@ const CertificateDialog = ({
   const t = (m, v) => intl.formatMessage(m, v);
   const box = (0, _react.useRef)(null);
   const title = (0, _i18n.localized)(certificate.title, intl.locale);
+  const [pdf, setPdf] = (0, _react.useState)({
+    status: 'loading'
+  });
+  const [tries, setTries] = (0, _react.useState)(0);
+  const inline = typeof navigator === 'undefined' || navigator.pdfViewerEnabled !== false;
+  (0, _react.useEffect)(() => {
+    let alive = true;
+    let url;
+    setPdf({
+      status: 'loading'
+    });
+    Promise.resolve().then(() => loadPdf(certificate)).then(blob => {
+      if (!alive) {
+        return;
+      }
+      url = URL.createObjectURL(blob);
+      setPdf({
+        status: 'ready',
+        url
+      });
+    }).catch(() => {
+      if (alive) {
+        setPdf({
+          status: 'error'
+        });
+      }
+    });
+    return () => {
+      alive = false;
+      if (url) {
+        URL.revokeObjectURL(url);
+      }
+    };
+  }, [certificate, loadPdf, tries]);
   (0, _react.useEffect)(() => {
     const back = document.activeElement;
     box.current?.querySelector('[data-autofocus]')?.focus();
@@ -73,7 +107,7 @@ const CertificateDialog = ({
       onClick: onClose
     }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
       ref: box,
-      className: "cls3-modal__box",
+      className: "cls3-modal__box cls3-modal__box--pdf",
       role: "dialog",
       "aria-modal": "true",
       "aria-labelledby": "cls3-cert-dialog-title",
@@ -94,42 +128,25 @@ const CertificateDialog = ({
           size: 20
         })
       }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
-        className: "cls3-paper",
-        children: [logoUrl ? /*#__PURE__*/(0, _jsxRuntime.jsx)("img", {
-          className: "cls3-paper__logo",
-          src: logoUrl,
-          alt: t(_i18n.messages.brand)
-        }) : /*#__PURE__*/(0, _jsxRuntime.jsx)("p", {
-          className: "cls3-paper__brand",
-          children: t(_i18n.messages.brand)
-        }), /*#__PURE__*/(0, _jsxRuntime.jsx)("p", {
-          className: "cls3-paper__kicker",
-          children: t(_i18n.messages.certPaperKicker)
-        }), /*#__PURE__*/(0, _jsxRuntime.jsx)("p", {
-          children: t(_i18n.messages.certPaperCertify)
-        }), learnerName && /*#__PURE__*/(0, _jsxRuntime.jsx)("p", {
-          className: "cls3-paper__name",
-          children: learnerName
-        }), /*#__PURE__*/(0, _jsxRuntime.jsx)("p", {
-          children: t(_i18n.messages.certPaperCompleted)
-        }), /*#__PURE__*/(0, _jsxRuntime.jsx)("p", {
-          className: "cls3-paper__course",
-          children: title
-        }), /*#__PURE__*/(0, _jsxRuntime.jsx)("p", {
-          className: "cls3-paper__meta",
-          children: certificate.code ? t(_i18n.messages.certPaperMeta, {
-            date: (0, _i18n.formatDate)(certificate.issued_at, intl.locale),
-            code: certificate.code
-          }) : t(_i18n.messages.certificateIssued, {
-            date: (0, _i18n.formatDate)(certificate.issued_at, intl.locale)
-          })
-        }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
-          className: "cls3-paper__sign",
-          children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
-            children: t(_i18n.messages.brandShort)
-          }), /*#__PURE__*/(0, _jsxRuntime.jsx)("i", {
-            "aria-hidden": "true"
-          })]
+        className: "cls3-pdf",
+        "aria-busy": pdf.status === 'loading',
+        children: [pdf.status === 'loading' && /*#__PURE__*/(0, _jsxRuntime.jsx)(_Feedback.Skeleton, {
+          height: "100%",
+          radius: 8
+        }), pdf.status === 'error' && /*#__PURE__*/(0, _jsxRuntime.jsx)(_Feedback.Notice, {
+          onRetry: () => setTries(n => n + 1),
+          children: t(_i18n.messages.certLoadFailed)
+        }), pdf.status === 'ready' && inline && /*#__PURE__*/(0, _jsxRuntime.jsx)("iframe", {
+          title: t(_i18n.messages.certDialog, {
+            title
+          }),
+          src: `${pdf.url}#toolbar=0&navpanes=0&view=Fit`
+        }), pdf.status === 'ready' && !inline && /*#__PURE__*/(0, _jsxRuntime.jsx)("a", {
+          className: "cls-btn cls-btn--secondary",
+          href: pdf.url,
+          target: "_blank",
+          rel: "noopener noreferrer",
+          children: t(_i18n.messages.certOpenPdf)
         })]
       }), onDownload && /*#__PURE__*/(0, _jsxRuntime.jsx)("div", {
         className: "cls3-modal__acts",
@@ -150,8 +167,7 @@ CertificateDialog.propTypes = {
     title: _propTypes.default.oneOfType([_propTypes.default.string, _propTypes.default.shape({})]),
     issued_at: _propTypes.default.string
   }).isRequired,
-  learnerName: _propTypes.default.string,
-  logoUrl: _propTypes.default.string,
+  loadPdf: _propTypes.default.func.isRequired,
   onClose: _propTypes.default.func.isRequired,
   onDownload: _propTypes.default.func
 };
@@ -201,13 +217,15 @@ const EarnedCard = ({
       }), /*#__PURE__*/(0, _jsxRuntime.jsx)("h2", {
         className: "cls3-certcard__title",
         children: title
-      }), /*#__PURE__*/(0, _jsxRuntime.jsx)("p", {
+      }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("p", {
         className: "cls3-certcard__date",
-        children: revoked ? t(_i18n.messages.certificateRevoked, {
+        children: [revoked ? t(_i18n.messages.certificateRevoked, {
           date: (0, _i18n.formatDate)(certificate.revoked_at, intl.locale)
         }) : t(_i18n.messages.certificateIssued, {
           date: (0, _i18n.formatDate)(certificate.issued_at, intl.locale)
-        })
+        }), !revoked && certificate.expires_on && ` · ${t(_i18n.messages.v2ValidUntil, {
+          date: (0, _i18n.formatDate)(certificate.expires_on, intl.locale)
+        })}`]
       }), certificate.code && /*#__PURE__*/(0, _jsxRuntime.jsxs)("p", {
         className: "cls3-certcard__code",
         children: [/*#__PURE__*/(0, _jsxRuntime.jsxs)("span", {
@@ -233,6 +251,7 @@ const EarnedCard = ({
           children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("button", {
             type: "button",
             className: "cls-btn cls-btn--primary cls-btn--sm",
+            hidden: !onView,
             onClick: () => onView(certificate),
             "aria-label": t(_i18n.messages.actionLabel, {
               action: t(_i18n.messages.certificateView),
@@ -274,10 +293,11 @@ EarnedCard.propTypes = {
     code: _propTypes.default.string,
     title: _propTypes.default.oneOfType([_propTypes.default.string, _propTypes.default.shape({})]),
     issued_at: _propTypes.default.string,
+    expires_on: _propTypes.default.string,
     revoked_at: _propTypes.default.string,
     url: _propTypes.default.string
   }).isRequired,
-  onView: _propTypes.default.func.isRequired,
+  onView: _propTypes.default.func,
   onDownload: _propTypes.default.func,
   onCopied: _propTypes.default.func,
   verifyUrl: _propTypes.default.string
@@ -335,9 +355,8 @@ const CertificatesView2 = ({
   courses = [],
   status = 'ready',
   error,
-  learnerName,
-  logoUrl,
   verifyUrl,
+  loadPdf,
   onDownload,
   onCopied,
   onRetry
@@ -408,7 +427,7 @@ const CertificatesView2 = ({
         className: "cls3-certgrid",
         children: [shown.map(c => /*#__PURE__*/(0, _jsxRuntime.jsx)(EarnedCard, {
           certificate: c,
-          onView: setOpen,
+          onView: loadPdf ? setOpen : undefined,
           onDownload: onDownload,
           onCopied: onCopied,
           verifyUrl: verifyUrl
@@ -418,8 +437,7 @@ const CertificatesView2 = ({
       })]
     }), open && /*#__PURE__*/(0, _jsxRuntime.jsx)(CertificateDialog, {
       certificate: open,
-      learnerName: learnerName,
-      logoUrl: logoUrl,
+      loadPdf: loadPdf,
       onClose: close,
       onDownload: onDownload
     })]
@@ -440,9 +458,9 @@ CertificatesView2.propTypes = {
   error: _propTypes.default.shape({
     code: _propTypes.default.string
   }),
-  learnerName: _propTypes.default.string,
-  logoUrl: _propTypes.default.string,
   verifyUrl: _propTypes.default.string,
+  loadPdf: _propTypes.default.func,
+  // certificate → Blob of its PDF (View); without it View is hidden
   onDownload: _propTypes.default.func,
   onCopied: _propTypes.default.func,
   onRetry: _propTypes.default.func

@@ -9,12 +9,6 @@ Object.defineProperty(exports, "AccountMenu", {
     return _Header.AccountMenu;
   }
 });
-Object.defineProperty(exports, "AchievementList", {
-  enumerable: true,
-  get: function () {
-    return _MyLearningView.AchievementList;
-  }
-});
 Object.defineProperty(exports, "AnnouncementBanner", {
   enumerable: true,
   get: function () {
@@ -177,6 +171,12 @@ Object.defineProperty(exports, "CourseHero", {
     return _CourseHero.default;
   }
 });
+Object.defineProperty(exports, "CourseJourney", {
+  enumerable: true,
+  get: function () {
+    return _ProgressCharts.CourseJourney;
+  }
+});
 Object.defineProperty(exports, "CourseOutline", {
   enumerable: true,
   get: function () {
@@ -193,12 +193,6 @@ Object.defineProperty(exports, "CourseTable", {
   enumerable: true,
   get: function () {
     return _CourseTable.default;
-  }
-});
-Object.defineProperty(exports, "CoursesView", {
-  enumerable: true,
-  get: function () {
-    return _CoursesView.default;
   }
 });
 Object.defineProperty(exports, "DEFAULT_DISPLAY", {
@@ -249,10 +243,10 @@ Object.defineProperty(exports, "DeadlineList", {
     return _Dashboard.DeadlineList;
   }
 });
-Object.defineProperty(exports, "Donut", {
+Object.defineProperty(exports, "Dropdown", {
   enumerable: true,
   get: function () {
-    return _ProgressView.Donut;
+    return _Dropdown.default;
   }
 });
 Object.defineProperty(exports, "EmptyState", {
@@ -289,12 +283,6 @@ Object.defineProperty(exports, "Gauge", {
   enumerable: true,
   get: function () {
     return _Dashboard.Gauge;
-  }
-});
-Object.defineProperty(exports, "GoalRing", {
-  enumerable: true,
-  get: function () {
-    return _Learner.GoalRing;
   }
 });
 Object.defineProperty(exports, "GradesView", {
@@ -537,6 +525,12 @@ Object.defineProperty(exports, "STATUS_TONES", {
     return _Learner.STATUS_TONES;
   }
 });
+Object.defineProperty(exports, "ScoreChart", {
+  enumerable: true,
+  get: function () {
+    return _ProgressCharts.ScoreChart;
+  }
+});
 Object.defineProperty(exports, "SearchBox", {
   enumerable: true,
   get: function () {
@@ -579,6 +573,12 @@ Object.defineProperty(exports, "StatRing", {
     return _Dashboard.StatRing;
   }
 });
+Object.defineProperty(exports, "StateRing", {
+  enumerable: true,
+  get: function () {
+    return _ProgressCharts.StateRing;
+  }
+});
 Object.defineProperty(exports, "StatusChip", {
   enumerable: true,
   get: function () {
@@ -589,12 +589,6 @@ Object.defineProperty(exports, "StatusPill", {
   enumerable: true,
   get: function () {
     return _StatusPill.default;
-  }
-});
-Object.defineProperty(exports, "StatusTiles", {
-  enumerable: true,
-  get: function () {
-    return _Learner.StatusTiles;
   }
 });
 Object.defineProperty(exports, "StreakWeek", {
@@ -633,16 +627,16 @@ Object.defineProperty(exports, "TONE_LABEL", {
     return _Learner.TONE_LABEL;
   }
 });
+Object.defineProperty(exports, "TimeChart", {
+  enumerable: true,
+  get: function () {
+    return _ProgressCharts.TimeChart;
+  }
+});
 Object.defineProperty(exports, "ToastProvider", {
   enumerable: true,
   get: function () {
     return _Feedback.ToastProvider;
-  }
-});
-Object.defineProperty(exports, "TodayCard", {
-  enumerable: true,
-  get: function () {
-    return _Learner.TodayCard;
   }
 });
 Object.defineProperty(exports, "TopBar", {
@@ -657,6 +651,12 @@ Object.defineProperty(exports, "TopBar3", {
     return _Shell2.TopBar3;
   }
 });
+Object.defineProperty(exports, "TrainingCalendar", {
+  enumerable: true,
+  get: function () {
+    return _ProgressCharts.TrainingCalendar;
+  }
+});
 Object.defineProperty(exports, "UnitPager", {
   enumerable: true,
   get: function () {
@@ -669,16 +669,10 @@ Object.defineProperty(exports, "UnitTitle", {
     return _Player.UnitTitle;
   }
 });
-Object.defineProperty(exports, "WeekBars", {
+Object.defineProperty(exports, "allCards", {
   enumerable: true,
   get: function () {
-    return _ProgressView.WeekBars;
-  }
-});
-Object.defineProperty(exports, "WeekColumns", {
-  enumerable: true,
-  get: function () {
-    return _Learner.WeekColumns;
+    return _MyLearningView.allCards;
   }
 });
 Object.defineProperty(exports, "bangkokDay", {
@@ -738,7 +732,7 @@ Object.defineProperty(exports, "displayMessage", {
 Object.defineProperty(exports, "entryToCard", {
   enumerable: true,
   get: function () {
-    return _CoursesView.entryToCard;
+    return _MyLearningView.entryToCard;
   }
 });
 Object.defineProperty(exports, "fallbackGroups", {
@@ -837,6 +831,12 @@ Object.defineProperty(exports, "motionAllowed", {
     return _Learner.motionAllowed;
   }
 });
+Object.defineProperty(exports, "nextItem", {
+  enumerable: true,
+  get: function () {
+    return _ProgressView.nextItem;
+  }
+});
 Object.defineProperty(exports, "nextRequiredCourse", {
   enumerable: true,
   get: function () {
@@ -871,12 +871,6 @@ Object.defineProperty(exports, "scrollFraction", {
   enumerable: true,
   get: function () {
     return _Player3.scrollFraction;
-  }
-});
-Object.defineProperty(exports, "statusGroup", {
-  enumerable: true,
-  get: function () {
-    return _CoursesView.statusGroup;
   }
 });
 Object.defineProperty(exports, "statusTone", {
@@ -931,12 +925,6 @@ Object.defineProperty(exports, "useClassroomIntl", {
   enumerable: true,
   get: function () {
     return _i18n.useClassroomIntl;
-  }
-});
-Object.defineProperty(exports, "useCountUp", {
-  enumerable: true,
-  get: function () {
-    return _Learner.useCountUp;
   }
 });
 Object.defineProperty(exports, "useDisplaySettings", {
@@ -1023,6 +1011,7 @@ require("./styles/shell3.css");
 require("./styles/player3.css");
 require("./styles/learner21.css");
 require("./styles/player4.css");
+require("./styles/learner22.css");
 var _tokens2 = _interopRequireDefault(require("./tokens/tokens"));
 var _i18n = require("./i18n");
 var _KitIcon = _interopRequireDefault(require("./components/KitIcon"));
@@ -1062,7 +1051,6 @@ var _Shell2 = require("./components/Shell3");
 var _CourseCard2 = _interopRequireWildcard(require("./components/CourseCard2"));
 var _MyLearningView = _interopRequireWildcard(require("./views/MyLearningView"));
 var _PageStrip = _interopRequireDefault(require("./components/PageStrip"));
-var _CoursesView = _interopRequireWildcard(require("./views/CoursesView"));
 var _GradesView = _interopRequireWildcard(require("./views/GradesView"));
 var _ProgressView = _interopRequireWildcard(require("./views/ProgressView"));
 var _CertificatesView2 = _interopRequireWildcard(require("./views/CertificatesView2"));
@@ -1070,6 +1058,8 @@ var _Player2 = _interopRequireWildcard(require("./components/Player3"));
 var _Player3 = require("./components/Player4");
 var _useDisplaySettings = _interopRequireWildcard(require("./player/useDisplaySettings"));
 var _Learner = require("./components/Learner21");
+var _Dropdown = _interopRequireDefault(require("./components/Dropdown"));
+var _ProgressCharts = require("./components/ProgressCharts");
 var cache;
 function _interopRequireWildcard(e, t) { if (!t && e && e.__esModule) return e; var r, c, a = Object.defineProperty, n = { __proto__: null, default: e }; if (Object(e) !== e) return n; if (cache || "function" != typeof WeakMap || (cache = new WeakMap()), cache) { if (cache.has(e)) return cache.get(e); cache.set(e, n); } for (c in e) "default" !== c && {}.hasOwnProperty.call(e, c) && ((r = a && Object.getOwnPropertyDescriptor(e, c)) && (r.get || r.set) ? a(n, c, r) : n[c] = e[c]); return n; }
 function _interopRequireDefault(e) { return e && e.__esModule ? e : { default: e }; }

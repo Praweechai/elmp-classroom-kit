@@ -3,10 +3,11 @@ import {
   fireEvent, render, screen, within,
 } from '@testing-library/react';
 import { axe } from 'jest-axe';
+import { IntlProvider } from 'react-intl';
 
 import { outline } from '../__fixtures__/portal';
 import { BANNED_WORDS, renderKit, visibleWords } from '../testUtils';
-import PlayerLayout3, { flattenOutline } from './Player3';
+import PlayerLayout3, { OutlinePanel, flattenOutline } from './Player3';
 import {
   DEFAULT_DISPLAY, DISPLAY_KEY, displayMessage, postDisplay, sanitizeDisplay, useLessonDisplay,
 } from '../player/useDisplaySettings';
@@ -194,5 +195,31 @@ describe('useLessonDisplay', () => {
     expect(post).not.toHaveBeenCalled();
     window.dispatchEvent(new MessageEvent('message', { data: ready, origin: LESSON, source: win }));
     expect(post).toHaveBeenCalledWith(expect.objectContaining({ theme: 'light', spacing: true }), LESSON);
+  });
+});
+
+describe('OutlinePanel follows the learner (owner 2026-12-01)', () => {
+  const at = (unit) => [
+    {
+      id: 'm1',
+      title: 'Read',
+      items: [{
+        id: 'a', title: 'Page A', href: '#a', current: unit === 'a',
+      }],
+    },
+    {
+      id: 'm2',
+      title: 'Quiz',
+      items: [{
+        id: 'b', title: 'Page B', href: '#b', current: unit === 'b',
+      }],
+    },
+  ];
+  it('opens the module of the page moved to', () => {
+    const ui = (unit) => <IntlProvider locale="en"><OutlinePanel sections={at(unit)} /></IntlProvider>;
+    const { rerender } = render(ui('a'));
+    expect(screen.queryByText('Page B')).toBeNull();
+    rerender(ui('b'));
+    expect(screen.getByText('Page B')).toBeInTheDocument();
   });
 });

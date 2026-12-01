@@ -3,7 +3,7 @@
 Object.defineProperty(exports, "__esModule", {
   value: true
 });
-exports.fallbackGroups = exports.default = exports.WeekBars = exports.Donut = void 0;
+exports.nextItem = exports.fallbackGroups = exports.default = void 0;
 var _propTypes = _interopRequireDefault(require("prop-types"));
 var _icons = require("@openedx/paragon/icons");
 var _i18n = require("../i18n");
@@ -12,114 +12,18 @@ var _KitIcon = _interopRequireDefault(require("../components/KitIcon"));
 var _Learner = require("../components/Learner21");
 var _LinkContext = require("../components/LinkContext");
 var _PageStrip = _interopRequireDefault(require("../components/PageStrip"));
+var _ProgressCharts = require("../components/ProgressCharts");
+var _GradesView = require("./GradesView");
 var _jsxRuntime = require("react/jsx-runtime");
 function _interopRequireDefault(e) { return e && e.__esModule ? e : { default: e }; }
-// S-103 Progress 2.1 — "Am I up to date?" (Learner v2, doc 10 V-1.03, D-94): status line, requirement groups
-// (Everyone / For my job) with one row per requirement, licence CNEU card, this week's minutes.
-// Data: CA-17 `compliance` (groups + licence). Before CA-17 is switched on the page builds one "Required training"
-// group from CA-11 required courses. Week bars: CA-11 `learning_time` (Mon–Sun), else CA-16 8 weeks.
-const R = 54;
-const C = 2 * Math.PI * R;
-
-// Kept for other screens and the Plan 5 stories (kit 2.0 API).
-const Donut = ({
-  pct,
-  label
-}) => /*#__PURE__*/(0, _jsxRuntime.jsxs)("svg", {
-  className: "cls3-donut",
-  width: "140",
-  height: "140",
-  viewBox: "0 0 140 140",
-  role: "img",
-  "aria-label": label,
-  children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("circle", {
-    cx: "70",
-    cy: "70",
-    r: R,
-    fill: "none",
-    className: "cls3-donut__track",
-    strokeWidth: "14"
-  }), pct > 0 && /*#__PURE__*/(0, _jsxRuntime.jsx)("circle", {
-    cx: "70",
-    cy: "70",
-    r: R,
-    fill: "none",
-    className: "cls3-donut__fill",
-    strokeWidth: "14",
-    strokeDasharray: `${C * pct / 100} ${C}`,
-    strokeLinecap: "round",
-    transform: "rotate(-90 70 70)"
-  }), /*#__PURE__*/(0, _jsxRuntime.jsx)("text", {
-    x: "70",
-    y: "78",
-    textAnchor: "middle",
-    className: "cls3-donut__num",
-    children: `${pct}%`
-  })]
-});
-exports.Donut = Donut;
-Donut.propTypes = {
-  pct: _propTypes.default.number.isRequired,
-  label: _propTypes.default.string.isRequired
-};
-
-// Weekly minutes (CA-16, oldest first) as bars. Each bar has its own screen-reader line.
-const WeekBars = ({
-  weeks
-}) => {
-  const intl = (0, _i18n.useClassroomIntl)();
-  const max = Math.max(60, ...weeks.map(w => w.minutes));
-  return /*#__PURE__*/(0, _jsxRuntime.jsx)("ul", {
-    className: "cls3-bars",
-    children: weeks.map(w => {
-      const hours = (0, _i18n.formatHours)(w.minutes / 60, intl.locale);
-      const date = (0, _i18n.formatDate)(w.week_start, intl.locale, {
-        year: undefined
-      });
-      return /*#__PURE__*/(0, _jsxRuntime.jsxs)("li", {
-        children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
-          className: "cls3-bars__val",
-          "aria-hidden": "true",
-          children: w.minutes ? hours : ''
-        }), /*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
-          className: "cls3-bars__col",
-          "aria-hidden": "true",
-          children: /*#__PURE__*/(0, _jsxRuntime.jsx)("i", {
-            style: {
-              height: `${w.minutes / max * 100}%`
-            }
-          })
-        }), /*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
-          className: "cls3-bars__lbl",
-          "aria-hidden": "true",
-          children: date
-        }), /*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
-          className: "cls-sr",
-          children: intl.formatMessage(_i18n.messages.prWeekBar, {
-            date,
-            hours
-          })
-        })]
-      }, w.week_start);
-    })
-  });
-};
-exports.WeekBars = WeekBars;
-WeekBars.propTypes = {
-  weeks: _propTypes.default.arrayOf(_propTypes.default.shape({
-    week_start: _propTypes.default.string,
-    minutes: _propTypes.default.number
-  })).isRequired
-};
-const STATE = {
-  ok: [_icons.Check, _i18n.messages.v2StateOk],
-  soon: [_icons.Schedule, _i18n.messages.v2StateSoon],
-  due: [_icons.Schedule, _i18n.messages.v2StateDue],
-  overdue: [_icons.Warning, _i18n.messages.v2StateOverdue],
-  in_progress: [_icons.PlayArrow, _i18n.messages.v2StateInProgress]
-};
-const NEEDS_ACTION = ['overdue', 'due', 'soon'];
-
+function ownKeys(e, r) { var t = Object.keys(e); if (Object.getOwnPropertySymbols) { var o = Object.getOwnPropertySymbols(e); r && (o = o.filter(function (r) { return Object.getOwnPropertyDescriptor(e, r).enumerable; })), t.push.apply(t, o); } return t; }
+function _objectSpread(e) { for (var r = 1; r < arguments.length; r++) { var t = null != arguments[r] ? arguments[r] : {}; r % 2 ? ownKeys(Object(t), !0).forEach(function (r) { _defineProperty(e, r, t[r]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(e, Object.getOwnPropertyDescriptors(t)) : ownKeys(Object(t)).forEach(function (r) { Object.defineProperty(e, r, Object.getOwnPropertyDescriptor(t, r)); }); } return e; }
+function _defineProperty(e, r, t) { return (r = _toPropertyKey(r)) in e ? Object.defineProperty(e, r, { value: t, enumerable: !0, configurable: !0, writable: !0 }) : e[r] = t, e; }
+function _toPropertyKey(t) { var i = _toPrimitive(t, "string"); return "symbol" == typeof i ? i : i + ""; }
+function _toPrimitive(t, e) { if ("object" != typeof t || !t) return t; var r; if ("undefined" != typeof Symbol && void 0 !== (r = t[Symbol.toPrimitive])) { var i = r.call(t, e || "default"); if ("object" != typeof i) return i; throw new TypeError("@@toPrimitive must return a primitive value."); } return ("string" === e ? String : Number)(t); } // S-103 Progress (owner 2026-12-01: a progress page, not a second course list): status ring + what to do next,
+// four numbers, the road to each certificate, training calendar (14 months), quiz scores against the pass mark,
+// learning time. Data the page already had: CA-11 dashboard, CA-16 grades, CA-17 compliance, CA-07 certificates.
+// A part whose data is missing is not shown.
 // Before CA-17: CA-11 required courses → one group.
 const fallbackGroups = dashboard => {
   const d = dashboard || {};
@@ -145,152 +49,83 @@ const fallbackGroups = dashboard => {
   }] : [];
 };
 exports.fallbackGroups = fallbackGroups;
-const GROUP = {
-  everyone: [_icons.Shield, _i18n.messages.v2GroupEveryone],
-  job: [_icons.AssignmentInd, _i18n.messages.v2GroupJob],
-  required: [_icons.Shield, _i18n.messages.v2GroupRequired]
+const URGENCY = {
+  overdue: 0,
+  soon: 1,
+  due: 2,
+  in_progress: 3,
+  ok: 4
 };
-const ReqRow = ({
-  item,
-  course
-}) => {
-  const intl = (0, _i18n.useClassroomIntl)();
-  const Link = (0, _LinkContext.useLinkComponent)();
-  const t = (m, v) => intl.formatMessage(m, v);
-  const [icon, stateLabel] = STATE[item.state] || STATE.due;
-  const name = (0, _i18n.localized)(item.name, intl.locale);
-  const date = item.date ? (0, _i18n.formatDate)(item.date, intl.locale) : null;
-  let when = null;
-  if (item.state === 'ok') {
-    when = date && /*#__PURE__*/(0, _jsxRuntime.jsx)("b", {
-      children: t(_i18n.messages.v2ValidUntil, {
-        date
-      })
-    });
-  } else if (item.state === 'soon') {
-    when = date && /*#__PURE__*/(0, _jsxRuntime.jsx)("b", {
-      className: "is-soon",
-      children: t(_i18n.messages.v2RenewBy, {
-        date
-      })
-    });
-  } else if (item.state === 'overdue') {
-    when = date && /*#__PURE__*/(0, _jsxRuntime.jsx)("b", {
-      className: "is-late",
-      children: t(_i18n.messages.cardDue, {
-        date
-      })
-    });
-  } else if (date) {
-    when = /*#__PURE__*/(0, _jsxRuntime.jsx)("b", {
-      children: t(_i18n.messages.cardDue, {
-        date
-      })
-    });
-  }
-  let action = _i18n.messages.start;
-  if (item.state === 'ok') {
-    action = _i18n.messages.review;
-  } else if (item.state === 'soon') {
-    action = _i18n.messages.v2Renew;
-  } else if (item.state === 'in_progress' || ['in_progress', 'almost', 'due_soon', 'overdue'].includes(course?.status)) {
-    action = _i18n.messages.continue;
-  }
-  let every = null;
-  if (item.every_months) {
-    every = t(_i18n.messages.v2Every, {
-      n: item.every_months
-    });
-  }
-  if (item.every_months === null) {
-    every = t(_i18n.messages.v2Once);
-  }
-  const courseTitle = course ? (0, _i18n.localized)(course.title, intl.locale) : null;
-  const sub = [course?.code, courseTitle !== name ? courseTitle : null, every].filter(Boolean).join(' · ');
-  const href = course?.resume_href || course?.href;
-  return /*#__PURE__*/(0, _jsxRuntime.jsxs)("li", {
-    className: "cls3-req",
-    children: [/*#__PURE__*/(0, _jsxRuntime.jsxs)("span", {
-      className: `cls3-req__st cls3-req__st--${item.state === 'in_progress' ? 'progress' : item.state}`,
-      children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_KitIcon.default, {
-        src: icon,
-        size: 16
-      }), /*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
-        className: "cls-sr",
-        children: t(stateLabel)
+// The requirement to do now: the most urgent state, then the earliest date.
+// Same date → the order of My Learning, so both pages name the same next course.
+const nextItem = (items, order = []) => items.filter(i => i.state !== 'ok').sort((a, b) => URGENCY[a.state] - URGENCY[b.state] || (a.date || '9999').localeCompare(b.date || '9999') || order.indexOf(a.course_key) - order.indexOf(b.course_key))[0] || null;
+exports.nextItem = nextItem;
+const Stat = ({
+  icon,
+  value,
+  label,
+  of
+}) => /*#__PURE__*/(0, _jsxRuntime.jsxs)("li", {
+  className: "cls3-pgstat cls3-rise",
+  children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
+    className: "cls3-pgstat__ic",
+    "aria-hidden": "true",
+    children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_KitIcon.default, {
+      src: icon,
+      size: 22
+    })
+  }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
+    children: [/*#__PURE__*/(0, _jsxRuntime.jsxs)("b", {
+      children: [value, of != null && /*#__PURE__*/(0, _jsxRuntime.jsx)("small", {
+        children: ` / ${of}`
       })]
-    }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
-      children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("div", {
-        className: "cls3-req__name",
-        children: name
-      }), sub && /*#__PURE__*/(0, _jsxRuntime.jsx)("div", {
-        className: "cls3-req__sub",
-        children: sub
-      })]
-    }), /*#__PURE__*/(0, _jsxRuntime.jsx)("div", {
-      className: "cls3-req__when",
-      children: when
-    }), href ? /*#__PURE__*/(0, _jsxRuntime.jsx)(Link, {
-      className: `cls-btn cls-btn--sm ${NEEDS_ACTION.includes(item.state) ? 'cls-btn--primary' : 'cls-btn--secondary'}`,
-      href: href,
-      "aria-label": t(_i18n.messages.actionLabel, {
-        action: t(action),
-        title: name
-      }),
-      children: t(action)
-    }) : /*#__PURE__*/(0, _jsxRuntime.jsx)("span", {})]
-  });
-};
-ReqRow.propTypes = {
-  item: _propTypes.default.shape({
-    name: _propTypes.default.oneOfType([_propTypes.default.string, _propTypes.default.shape({})]),
-    course_key: _propTypes.default.string,
-    every_months: _propTypes.default.number,
-    state: _propTypes.default.string,
-    date: _propTypes.default.string
-  }).isRequired,
-  course: _propTypes.default.shape({
-    code: _propTypes.default.string,
-    title: _propTypes.default.oneOfType([_propTypes.default.string, _propTypes.default.shape({})]),
-    status: _propTypes.default.string,
-    href: _propTypes.default.string,
-    resume_href: _propTypes.default.string
-  })
+    }), /*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
+      children: label
+    })]
+  })]
+});
+Stat.propTypes = {
+  icon: _propTypes.default.elementType.isRequired,
+  value: _propTypes.default.oneOfType([_propTypes.default.string, _propTypes.default.number]).isRequired,
+  label: _propTypes.default.string.isRequired,
+  of: _propTypes.default.number
 };
 const ProgressView = ({
   dashboard,
   grades,
   compliance,
+  certificates,
   status = 'ready',
   now,
   onRetry,
   features = {},
-  jobTitle
+  passMark = 60
 }) => {
   const intl = (0, _i18n.useClassroomIntl)();
+  const Link = (0, _LinkContext.useLinkComponent)();
   const t = (m, v) => intl.formatMessage(m, v);
   const pageRef = (0, _Learner.usePageEnter)([status]);
   const intro = /*#__PURE__*/(0, _jsxRuntime.jsx)(_PageStrip.default, {
     id: "cls3-progress-strip",
-    title: t(_i18n.messages.v2UpToDate),
-    children: t(_i18n.messages.v2ProgSub)
+    title: t(_i18n.messages.pgTitle),
+    children: t(_i18n.messages.pgSub)
   });
   if (status === 'loading') {
     return /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
       className: "cls3-v2",
       "aria-busy": "true",
       children: [intro, /*#__PURE__*/(0, _jsxRuntime.jsx)(_Feedback.Skeleton, {
-        height: 84,
+        height: 236,
+        radius: 24
+      }), /*#__PURE__*/(0, _jsxRuntime.jsx)("div", {
+        className: "cls3-pgstats",
+        children: [0, 1, 2, 3].map(i => /*#__PURE__*/(0, _jsxRuntime.jsx)(_Feedback.Skeleton, {
+          height: 84,
+          radius: 16
+        }, i))
+      }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_Feedback.Skeleton, {
+        height: 320,
         radius: 16
-      }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
-        className: "cls3-prog2",
-        children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_Feedback.Skeleton, {
-          height: 360,
-          radius: 16
-        }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_Feedback.Skeleton, {
-          height: 240,
-          radius: 16
-        })]
       })]
     });
   }
@@ -304,104 +139,183 @@ const ProgressView = ({
     });
   }
   const d = dashboard || {};
-  const courses = Object.fromEntries((d.courses || []).map(c => [c.course_key, c]));
+  const byKey = Object.fromEntries((d.courses || []).map(c => [c.course_key, c]));
   const groups = features.compliance !== false && compliance?.groups || fallbackGroups(d);
-  const all = groups.flatMap(g => g.items);
-  const need = all.filter(i => NEEDS_ACTION.includes(i.state)).length;
-  const week = features.streak !== false ? d.learning_time?.week_days : null;
-  const weeks = grades?.weekly_minutes;
-  const weekTotal = (week || []).reduce((s, x) => s + (x.minutes || 0), 0);
+  const items = groups.flatMap(g => g.items.map(i => _objectSpread(_objectSpread({}, i), {}, {
+    group: g.key
+  })));
+  const counts = Object.fromEntries(_ProgressCharts.STATES.map(k => [k, items.filter(i => (0, _ProgressCharts.chartState)(i.state) === k).length]));
+  const need = counts.overdue + counts.soon;
+  const next = nextItem(items, (d.courses || []).map(c => c.course_key));
+  const nextCourse = next && byKey[next.course_key];
+  const nextHref = nextCourse && (nextCourse.resume_href || nextCourse.href);
+  const earned = new Set((certificates || []).filter(c => !c.revoked_at && c.course_key).map(c => c.course_key));
+  const rows = (0, _GradesView.gradeRows)({
+    dashboard: d,
+    grades,
+    locale: intl.locale
+  }).map(r => {
+    const completed = (0, _Learner.statusTone)(r.status) === 'done';
+    const passed = completed || r.score != null && r.score >= passMark;
+    let note = r.progress > 0 ? t(_i18n.messages.v2PctDone, {
+      pct: r.progress
+    }) : t(_i18n.messages.v2StTodo);
+    if (completed && r.completedAt) {
+      note = t(_i18n.messages.v2CompletedOn, {
+        date: (0, _i18n.formatDate)(r.completedAt, intl.locale)
+      });
+    } else if (r.dueAt) {
+      note = `${note} · ${t(_i18n.messages.cardDue, {
+        date: (0, _i18n.formatDate)(r.dueAt, intl.locale)
+      })}`;
+    }
+    return _objectSpread(_objectSpread({}, r), {}, {
+      tone: (0, _Learner.statusTone)(r.status),
+      completed,
+      passed,
+      note,
+      certificate: earned.has(r.key)
+    });
+  }).sort((a, b) => Number(a.completed) - Number(b.completed) || (a.dueAt || '9999').localeCompare(b.dueAt || '9999'));
+  const done = rows.filter(r => r.completed).length;
+  const quizzes = grades?.summary?.quizzes_passed || d.rings?.quizzes_passed;
+  const average = grades?.summary?.average_pct;
+  const weeks = grades?.weekly_minutes || [];
+  const days = features.streak !== false && d.learning_time?.week_days || [];
+  const minutes = weeks.reduce((s, w) => s + (w.minutes || 0), 0);
+  const timeText = minutes < 60 ? t(_i18n.messages.p4Minutes, {
+    n: minutes
+  }) : t(_i18n.messages.duration, {
+    hours: (0, _i18n.formatHours)(minutes / 60, intl.locale)
+  });
+  const certCount = certificates ? certificates.filter(c => !c.revoked_at).length : d.rings?.certificates;
   return /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
     className: "cls3-v2",
     ref: pageRef,
     children: [intro, /*#__PURE__*/(0, _jsxRuntime.jsxs)("section", {
-      className: `cls3-statusbar cls3-rise${need ? ' cls3-statusbar--warn' : ''}`,
-      role: "status",
-      children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
-        className: "cls3-statusbar__ic",
-        "aria-hidden": "true",
-        children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_KitIcon.default, {
-          src: need ? _icons.Warning : _icons.VerifiedUser,
-          size: 26
-        })
+      className: `cls3-card2 cls3-pghero cls3-rise${need ? ' is-warn' : ''}`,
+      "aria-labelledby": "cls3-pg-req",
+      children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_ProgressCharts.StateRing, {
+        counts: counts
       }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
+        className: "cls3-pghero__txt",
         children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("h2", {
-          children: need ? t(_i18n.messages.v2ActionN, {
+          id: "cls3-pg-req",
+          children: t(_i18n.messages.v2GroupRequired)
+        }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("p", {
+          className: "cls3-pghero__line",
+          role: "status",
+          children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_KitIcon.default, {
+            src: need ? _icons.Warning : _icons.VerifiedUser,
+            size: 22
+          }), need ? t(_i18n.messages.v2ActionN, {
             n: need
-          }) : t(_i18n.messages.v2AllGood)
-        }), need > 0 && /*#__PURE__*/(0, _jsxRuntime.jsx)("p", {
-          children: t(_i18n.messages.v2ActionHint)
+          }) : t(next ? _i18n.messages.pgOnTrack : _i18n.messages.v2AllGood)]
+        }), next && /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
+          className: "cls3-pghero__next",
+          children: [/*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
+            children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
+              children: t(_i18n.messages.pgDoNext)
+            }), /*#__PURE__*/(0, _jsxRuntime.jsx)("b", {
+              children: (0, _i18n.localized)(nextCourse?.title || next.name, intl.locale)
+            }), next.date && /*#__PURE__*/(0, _jsxRuntime.jsx)("small", {
+              children: t(_i18n.messages.cardDue, {
+                date: (0, _i18n.formatDate)(next.date, intl.locale)
+              })
+            })]
+          }), nextHref && /*#__PURE__*/(0, _jsxRuntime.jsxs)(Link, {
+            className: "cls-btn cls-btn--primary",
+            href: nextHref,
+            children: [t(nextCourse.units_done > 0 ? _i18n.messages.continue : _i18n.messages.start), /*#__PURE__*/(0, _jsxRuntime.jsx)(_KitIcon.default, {
+              src: _icons.ArrowForward,
+              size: 18
+            })]
+          })]
         })]
       })]
+    }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("ul", {
+      className: "cls3-pgstats",
+      "aria-label": t(_i18n.messages.pgNumbers),
+      children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(Stat, {
+        icon: _icons.CheckCircle,
+        value: done,
+        of: rows.length,
+        label: t(_i18n.messages.pgCoursesDone)
+      }), quizzes && /*#__PURE__*/(0, _jsxRuntime.jsx)(Stat, {
+        icon: _icons.Quiz,
+        value: quizzes[0],
+        of: quizzes[1],
+        label: t(_i18n.messages.pgQuizzes)
+      }), certCount != null && /*#__PURE__*/(0, _jsxRuntime.jsx)(Stat, {
+        icon: _icons.WorkspacePremium,
+        value: certCount,
+        label: t(_i18n.messages.pgCertificates)
+      }), average != null ? /*#__PURE__*/(0, _jsxRuntime.jsx)(Stat, {
+        icon: _icons.VerifiedUser,
+        value: `${average}%`,
+        label: t(_i18n.messages.pgAverage)
+      }) : /*#__PURE__*/(0, _jsxRuntime.jsx)(Stat, {
+        icon: _icons.Schedule,
+        value: timeText,
+        label: t(_i18n.messages.pgTime)
+      })]
+    }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("section", {
+      className: "cls3-card2 cls3-pgcard cls3-rise",
+      "aria-labelledby": "cls3-pg-jny",
+      children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("h2", {
+        id: "cls3-pg-jny",
+        className: "cls3-card2__title",
+        children: t(_i18n.messages.pgJourney)
+      }), /*#__PURE__*/(0, _jsxRuntime.jsx)("p", {
+        className: "cls3-note",
+        children: t(_i18n.messages.pgJourneySub)
+      }), rows.length ? /*#__PURE__*/(0, _jsxRuntime.jsx)(_ProgressCharts.CourseJourney, {
+        rows: rows
+      }) : /*#__PURE__*/(0, _jsxRuntime.jsx)("p", {
+        className: "cls3-empty",
+        children: t(_i18n.messages.coursesEmpty)
+      })]
+    }), items.length > 0 && /*#__PURE__*/(0, _jsxRuntime.jsxs)("section", {
+      className: "cls3-card2 cls3-pgcard cls3-rise",
+      "aria-labelledby": "cls3-pg-cal",
+      children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("h2", {
+        id: "cls3-pg-cal",
+        className: "cls3-card2__title",
+        children: t(_i18n.messages.pgCalendar)
+      }), /*#__PURE__*/(0, _jsxRuntime.jsx)("p", {
+        className: "cls3-note",
+        children: t(_i18n.messages.pgCalendarSub)
+      }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_ProgressCharts.TrainingCalendar, {
+        items: items,
+        now: now
+      })]
     }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
-      className: "cls3-prog2",
-      children: [/*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
-        children: [groups.length === 0 && /*#__PURE__*/(0, _jsxRuntime.jsx)("p", {
-          className: "cls3-empty",
-          children: t(_i18n.messages.coursesEmpty)
-        }), groups.map(g => {
-          const [icon, label] = GROUP[g.key] || GROUP.required;
-          const ok = g.items.filter(i => i.state === 'ok').length;
-          return /*#__PURE__*/(0, _jsxRuntime.jsxs)("section", {
-            className: "cls3-card2 cls3-group cls3-rise",
-            "aria-labelledby": `cls3-grp-${g.key}`,
-            children: [/*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
-              className: "cls3-group__head",
-              children: [/*#__PURE__*/(0, _jsxRuntime.jsxs)("h2", {
-                id: `cls3-grp-${g.key}`,
-                children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
-                  className: "cls3-group__ic",
-                  "aria-hidden": "true",
-                  children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_KitIcon.default, {
-                    src: icon,
-                    size: 20
-                  })
-                }), t(label), g.key === 'job' && jobTitle ? ` · ${jobTitle}` : '']
-              }), /*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
-                className: "cls3-group__count",
-                children: t(_i18n.messages.v2GroupCount, {
-                  ok,
-                  n: g.items.length
-                })
-              })]
-            }), /*#__PURE__*/(0, _jsxRuntime.jsx)("ul", {
-              children: g.items.map(i => /*#__PURE__*/(0, _jsxRuntime.jsx)(ReqRow, {
-                item: i,
-                course: courses[i.course_key]
-              }, `${g.key}-${i.course_key}`))
-            })]
-          }, g.key);
+      className: "cls3-pgtwo",
+      children: [rows.length > 0 && /*#__PURE__*/(0, _jsxRuntime.jsxs)("section", {
+        className: "cls3-card2 cls3-pgcard cls3-rise",
+        "aria-labelledby": "cls3-pg-scores",
+        children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("h2", {
+          id: "cls3-pg-scores",
+          className: "cls3-card2__title",
+          children: t(_i18n.messages.pgScores)
+        }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_ProgressCharts.ScoreChart, {
+          rows: rows,
+          passMark: passMark
         })]
-      }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("aside", {
-        children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_Learner.LicenceCard, {
-          licence: features.compliance !== false ? compliance?.licence : null
-        }), week && week.length > 0 && /*#__PURE__*/(0, _jsxRuntime.jsxs)("section", {
-          className: "cls3-card2 cls3-side2 cls3-rise",
-          "aria-labelledby": "cls3-pr-week",
-          children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("h2", {
-            id: "cls3-pr-week",
-            className: "cls3-card2__title",
-            children: t(_i18n.messages.v2ThisWeek)
-          }), /*#__PURE__*/(0, _jsxRuntime.jsx)("p", {
-            className: "cls3-note",
-            children: t(_i18n.messages.v2Minutes, {
-              n: weekTotal
-            })
-          }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_Learner.WeekColumns, {
-            days: week,
-            now: now
-          })]
-        }), (!week || week.length === 0) && weeks && weeks.length > 0 && /*#__PURE__*/(0, _jsxRuntime.jsxs)("section", {
-          className: "cls3-card2 cls3-side2 cls3-rise",
-          "aria-labelledby": "cls3-pr-weekly",
-          children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("h2", {
-            id: "cls3-pr-weekly",
-            className: "cls3-card2__title",
-            children: t(_i18n.messages.prWeekly)
-          }), /*#__PURE__*/(0, _jsxRuntime.jsx)(WeekBars, {
-            weeks: weeks
-          })]
+      }), (weeks.length > 0 || days.length > 0) && /*#__PURE__*/(0, _jsxRuntime.jsxs)("section", {
+        className: "cls3-card2 cls3-pgcard cls3-rise",
+        "aria-labelledby": "cls3-pg-time",
+        children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("h2", {
+          id: "cls3-pg-time",
+          className: "cls3-card2__title",
+          children: t(_i18n.messages.pgTime)
+        }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_ProgressCharts.TimeChart, {
+          weeks: weeks,
+          days: days,
+          now: now
         })]
+      }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_Learner.LicenceCard, {
+        licence: features.compliance !== false ? compliance?.licence : null
       })]
     })]
   });
@@ -411,10 +325,15 @@ ProgressView.propTypes = {
     // CA-11
     courses: _propTypes.default.arrayOf(_propTypes.default.shape({})),
     deadlines: _propTypes.default.arrayOf(_propTypes.default.shape({})),
-    learning_time: _Learner.learningTimeShape
+    learning_time: _Learner.learningTimeShape,
+    rings: _propTypes.default.shape({})
   }),
   grades: _propTypes.default.shape({
-    // CA-16: 8-week bars when CA-11 learning_time is not there
+    // CA-16: scores, quiz counts, 8 weeks of minutes
+    summary: _propTypes.default.shape({
+      quizzes_passed: _propTypes.default.arrayOf(_propTypes.default.number),
+      average_pct: _propTypes.default.number
+    }),
     weekly_minutes: _propTypes.default.arrayOf(_propTypes.default.shape({}))
   }),
   compliance: _propTypes.default.shape({
@@ -425,6 +344,10 @@ ProgressView.propTypes = {
     })),
     licence: _Learner.LicenceCard.propTypes.licence
   }),
+  certificates: _propTypes.default.arrayOf(_propTypes.default.shape({
+    course_key: _propTypes.default.string
+  })),
+  // CA-07
   status: _propTypes.default.oneOf(['loading', 'ready', 'error']),
   now: _propTypes.default.instanceOf(Date),
   onRetry: _propTypes.default.func,
@@ -432,6 +355,6 @@ ProgressView.propTypes = {
     streak: _propTypes.default.bool,
     compliance: _propTypes.default.bool
   }),
-  jobTitle: _propTypes.default.string // shown after "For my job", e.g. "Registered Nurse · ICU"
+  passMark: _propTypes.default.number
 };
 var _default = exports.default = ProgressView;

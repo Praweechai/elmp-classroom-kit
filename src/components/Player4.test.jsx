@@ -187,14 +187,26 @@ describe('EndCard', () => {
     expect(screen.getByRole('link', { name: '1.1 Germs' })).toBeInTheDocument();
   });
 
-  it('page complete: saved line, strong Next; nothing known = nothing to wait for; Thai', () => {
+  it('page complete only when the outline ticks it: saved line, strong Next; Thai', () => {
     const onNavigate = jest.fn();
     const { rerender } = wrap(<EndCard left={[]} complete next={next} onNavigate={onNavigate} />);
     expect(screen.getByText('Page complete')).toBeInTheDocument();
     expect(screen.getByText('Saved to your progress')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Next/ })).not.toHaveClass('is-soft');
-    rerender(<IntlProvider locale="th" messages={th}><EndCard left={null} next={{ ...next, locked: true }} /></IntlProvider>);
+    rerender(<IntlProvider locale="th" messages={th}><EndCard left={null} complete next={{ ...next, locked: true }} /></IntlProvider>);
     expect(screen.getByText('หน้านี้เสร็จแล้ว')).toBeInTheDocument();
     expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('never says complete before the page is done (owner 2026-12-01): reading, quiz open, quiz not passed', () => {
+    const { rerender } = wrap(<EndCard left={null} next={next} />);
+    expect(screen.queryByText('Page complete')).toBeNull();
+    expect(screen.getByText('Not complete yet')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Next/ })).toHaveClass('is-soft');
+    rerender(<IntlProvider locale="en"><EndCard left={null} quiz={{ earned: 0, possible: 3, answered: false }} /></IntlProvider>);
+    expect(screen.getByText('Quiz not finished')).toBeInTheDocument();
+    rerender(<IntlProvider locale="en"><EndCard left={null} quiz={{ earned: 1, possible: 3, answered: true }} /></IntlProvider>);
+    expect(screen.getByText('Not passed yet')).toBeInTheDocument();
+    expect(screen.getByText('1 of 3 correct. Read the hint, press Reset and try again.')).toBeInTheDocument();
   });
 });

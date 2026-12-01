@@ -8,6 +8,7 @@ import {
 import { pctOf } from '../components/Dashboard';
 import CourseCover, { CATEGORIES } from '../components/CourseCover';
 import { StatusChip } from '../components/CourseCard2';
+import Dropdown from '../components/Dropdown';
 import { Notice, Skeleton } from '../components/Feedback';
 import KitIcon from '../components/KitIcon';
 import {
@@ -223,15 +224,22 @@ const GradesView = ({
               <input id="cls3-gr-q" type="search" value={q} placeholder={t(messages.v2Search)} onChange={(e) => setQ(e.target.value)} />
             </label>
             <div className="cls3-filters__end">
-              <label className="cls3-sel-label" htmlFor="cls3-gr-status">{t(messages.v2Status)}</label>
-              <select id="cls3-gr-status" className="cls3-sel" value={tone} onChange={(e) => setTone(e.target.value)}>
-                <option value="all">{t(messages.mlAll)}</option>
-                {STATUS_TONES.map((k) => <option key={k} value={k}>{t(TONE_LABEL[k])}</option>)}
-              </select>
-              <label className="cls-sr" htmlFor="cls3-gr-sort">{t(messages.mlSort)}</label>
-              <select id="cls3-gr-sort" className="cls3-sel" value={sort} onChange={(e) => setSort(e.target.value)}>
-                {Object.entries(SORTS).map(([k, m]) => <option key={k} value={k}>{t(m)}</option>)}
-              </select>
+              <Dropdown
+                id="cls3-gr-status"
+                label={t(messages.v2Status)}
+                value={tone}
+                options={[{ value: 'all', label: t(messages.mlAll) },
+                  ...STATUS_TONES.map((k) => ({ value: k, label: t(TONE_LABEL[k]) }))]}
+                onChange={setTone}
+              />
+              <Dropdown
+                id="cls3-gr-sort"
+                label={t(messages.mlSort)}
+                hideLabel
+                value={sort}
+                options={Object.entries(SORTS).map(([value, m]) => ({ value, label: t(m) }))}
+                onChange={setSort}
+              />
             </div>
           </div>
           <p className="cls3-count" role="status">{t(messages.coursesCount, { n: shown.length })}</p>

@@ -4,6 +4,7 @@ import './styles/shell3.css';
 import './styles/player3.css';
 import './styles/learner21.css';
 import './styles/player4.css';
+import './styles/learner22.css';
 
 export { default as tokens } from './tokens/tokens';
 export {
@@ -73,14 +74,13 @@ export {
   default as CourseCard2, CARD_STATUSES, StatusChip, categoryLabel,
 } from './components/CourseCard2';
 export {
-  default as MyLearningView, AchievementList, MyLearningSkeleton, toCard,
+  default as MyLearningView, MyLearningSkeleton, allCards, entryToCard, toCard,
 } from './views/MyLearningView';
 
 // Plan 5 · kit 2.0 (P5-2.03): Courses, Grades, Progress, Certificates (S-101…S-104) + page strip.
 export { default as PageStrip } from './components/PageStrip';
-export { default as CoursesView, entryToCard, statusGroup } from './views/CoursesView';
 export { default as GradesView } from './views/GradesView';
-export { default as ProgressView, Donut, WeekBars } from './views/ProgressView';
+export { default as ProgressView, nextItem } from './views/ProgressView';
 export { default as CertificatesView2, CertificateDialog } from './views/CertificatesView2';
 
 // Plan 5 · kit 2.0 (P5-3.01): course player 3 (S-105) — top bar + five tools, outline panel, pager, display settings.
@@ -100,9 +100,13 @@ export {
 // Learner v2 · kit 2.1 (doc 10 V-1): status tones (D-92), motion layer, My Learning 2.1 parts, Grades rows,
 // Progress "Am I up to date?", shell dark mode.
 export {
-  DateDeadlines, GoalRing, LicenceCard, ResumeHero, STATUS_TONES, StatusTiles, TONE_LABEL, TodayCard, WeekColumns,
-  learningTimeShape, motionAllowed, statusTone, useCountUp, usePageEnter,
+  DateDeadlines, LicenceCard, ResumeHero, STATUS_TONES, TONE_LABEL, learningTimeShape, motionAllowed, statusTone,
+  usePageEnter,
 } from './components/Learner21';
+export { default as Dropdown } from './components/Dropdown';
+export {
+  CourseJourney, ScoreChart, StateRing, TimeChart, TrainingCalendar,
+} from './components/ProgressCharts';
 export { pickResume } from './views/MyLearningView';
 export { gradeRows } from './views/GradesView';
 export { fallbackGroups } from './views/ProgressView';

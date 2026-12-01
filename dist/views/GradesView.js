@@ -11,6 +11,7 @@ var _i18n = require("../i18n");
 var _Dashboard = require("../components/Dashboard");
 var _CourseCover = _interopRequireWildcard(require("../components/CourseCover"));
 var _CourseCard = require("../components/CourseCard2");
+var _Dropdown = _interopRequireDefault(require("../components/Dropdown"));
 var _Feedback = require("../components/Feedback");
 var _KitIcon = _interopRequireDefault(require("../components/KitIcon"));
 var _Learner = require("../components/Learner21");
@@ -357,35 +358,28 @@ const GradesView = ({
           })]
         }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
           className: "cls3-filters__end",
-          children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("label", {
-            className: "cls3-sel-label",
-            htmlFor: "cls3-gr-status",
-            children: t(_i18n.messages.v2Status)
-          }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("select", {
+          children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_Dropdown.default, {
             id: "cls3-gr-status",
-            className: "cls3-sel",
+            label: t(_i18n.messages.v2Status),
             value: tone,
-            onChange: e => setTone(e.target.value),
-            children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("option", {
-              value: "all",
-              children: t(_i18n.messages.mlAll)
-            }), _Learner.STATUS_TONES.map(k => /*#__PURE__*/(0, _jsxRuntime.jsx)("option", {
+            options: [{
+              value: 'all',
+              label: t(_i18n.messages.mlAll)
+            }, ..._Learner.STATUS_TONES.map(k => ({
               value: k,
-              children: t(_Learner.TONE_LABEL[k])
-            }, k))]
-          }), /*#__PURE__*/(0, _jsxRuntime.jsx)("label", {
-            className: "cls-sr",
-            htmlFor: "cls3-gr-sort",
-            children: t(_i18n.messages.mlSort)
-          }), /*#__PURE__*/(0, _jsxRuntime.jsx)("select", {
+              label: t(_Learner.TONE_LABEL[k])
+            }))],
+            onChange: setTone
+          }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_Dropdown.default, {
             id: "cls3-gr-sort",
-            className: "cls3-sel",
+            label: t(_i18n.messages.mlSort),
+            hideLabel: true,
             value: sort,
-            onChange: e => setSort(e.target.value),
-            children: Object.entries(SORTS).map(([k, m]) => /*#__PURE__*/(0, _jsxRuntime.jsx)("option", {
-              value: k,
-              children: t(m)
-            }, k))
+            options: Object.entries(SORTS).map(([value, m]) => ({
+              value,
+              label: t(m)
+            })),
+            onChange: setSort
           })]
         })]
       }), /*#__PURE__*/(0, _jsxRuntime.jsx)("p", {

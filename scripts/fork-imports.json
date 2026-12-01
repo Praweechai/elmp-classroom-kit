@@ -1,10 +1,10 @@
 [
   "CertificatePreview", "CertificatesView2", "ClassroomHeader", "ClassroomShell3", "CourseFinished", "CourseHero",
-  "CourseOutline", "CoursesView", "GradesView", "HoursView", "IdleDialog", "KitIcon", "LinkContext", "MyLearningView",
+  "CourseOutline", "GradesView", "HoursView", "IdleDialog", "KitIcon", "LinkContext", "MyLearningView",
   "NotificationPanel", "OutlinePanel", "OutlineRail", "PlayerTopBar3", "ProgressView", "ToastProvider", "UnitTitle",
   "categoryLabel", "displayAttributes", "flattenOutline", "formatDate", "getClassroomIntl", "getPortalClient",
   "localized", "messages", "useActivitySender", "useClassroomIntl", "useDisplaySettings", "useFullscreen",
   "useIdleTimer", "useLessonDisplay", "usePortal", "useToast",
-  "PlayerLayout3", "TodayCard", "StatusTiles", "LicenceCard", "statusTone",
+  "PlayerLayout3", "LicenceCard", "statusTone",
   "EndCard", "FocusBreakDialog", "ReadingLine", "useSession"
 ]

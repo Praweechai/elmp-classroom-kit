@@ -65,6 +65,38 @@ describe('PortalClient', () => {
     expect(http.get).toHaveBeenCalledTimes(4);
   });
 
+  it('asks once when two parts of the page want the same data together', async () => {
+    const { http, httpClient } = fakeHttp();
+    const client = createPortalClient({ baseUrl: BASE, httpClient });
+    await Promise.all([client.dashboard(), client.dashboard()]);
+    expect(http.get).toHaveBeenCalledTimes(1);
+  });
+
+  it('after a refresh every learner page reads new data (grades, progress, certificates, courses)', async () => {
+    const { http, httpClient } = fakeHttp();
+    const client = createPortalClient({ baseUrl: BASE, httpClient });
+    const pages = ['dashboard', 'grades', 'compliance', 'certificates', 'catalogue'];
+    const all = () => Promise.all(pages.map((page) => client[page]()));
+    await all();
+    await client.refreshProgress('course-v1:MHB+INF101+2026');
+    await all();
+    expect(http.get).toHaveBeenCalledTimes(10);
+  });
+
+  it('certificatePdf: the file behind the signed link; view uses the view link; a bad answer is an error', async () => {
+    const { http, httpClient } = fakeHttp();
+    http.post.mockResolvedValue({ data: { data: { url: 'http://p/x.pdf?s=1', view_url: 'http://p/x.pdf?view=1&s=2' } } });
+    const client = createPortalClient({ baseUrl: BASE, httpClient });
+    const blob = new Blob(['%PDF']);
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, blob: () => Promise.resolve(blob) });
+    await expect(client.certificatePdf('C1')).resolves.toBe(blob);
+    await client.certificatePdf('C1', { view: true });
+    expect(global.fetch.mock.calls.map(([url]) => url)).toEqual(['http://p/x.pdf?s=1', 'http://p/x.pdf?view=1&s=2']);
+    global.fetch.mockResolvedValue({ ok: false, status: 410 });
+    await expect(client.certificatePdf('C1')).rejects.toMatchObject({ code: 'gone' });
+    delete global.fetch;
+  });
+
   it('encodes course keys and certificate codes in paths', async () => {
     const { http, httpClient } = fakeHttp();
     const client = createPortalClient({ baseUrl: BASE, httpClient });
