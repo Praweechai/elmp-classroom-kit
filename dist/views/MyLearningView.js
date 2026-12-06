@@ -3,7 +3,7 @@
 Object.defineProperty(exports, "__esModule", {
   value: true
 });
-exports.toCard = exports.pickResume = exports.entryToCard = exports.default = exports.allCards = exports.MyLearningSkeleton = void 0;
+exports.toCard = exports.pickResume = exports.openDeadlines = exports.entryToCard = exports.default = exports.allCards = exports.MyLearningSkeleton = exports.ContinueRow = void 0;
 var _react = require("react");
 var _propTypes = _interopRequireDefault(require("prop-types"));
 var _icons = require("@openedx/paragon/icons");
@@ -13,10 +13,11 @@ var _Dashboard = require("../components/Dashboard");
 var _Dropdown = _interopRequireDefault(require("../components/Dropdown"));
 var _Feedback = require("../components/Feedback");
 var _KitIcon = _interopRequireDefault(require("../components/KitIcon"));
+var _LinkContext = require("../components/LinkContext");
 var _Learner = require("../components/Learner21");
 var _jsxRuntime = require("react/jsx-runtime");
-const _excluded = ["open"],
-  _excluded2 = ["open"];
+const _excluded = ["open", "courseKey"],
+  _excluded2 = ["open", "courseKey"];
 var cache;
 function _interopRequireWildcard(e, t) { if (!t && e && e.__esModule) return e; var r, c, a = Object.defineProperty, n = { __proto__: null, default: e }; if (Object(e) !== e) return n; if (cache || "function" != typeof WeakMap || (cache = new WeakMap()), cache) { if (cache.has(e)) return cache.get(e); cache.set(e, n); } for (c in e) "default" !== c && {}.hasOwnProperty.call(e, c) && ((r = a && Object.getOwnPropertyDescriptor(e, c)) && (r.get || r.set) ? a(n, c, r) : n[c] = e[c]); return n; }
 function _interopRequireDefault(e) { return e && e.__esModule ? e : { default: e }; }
@@ -30,6 +31,8 @@ function _toPrimitive(t, e) { if ("object" != typeof t || !t) return t; var r; i
 // then EVERY course in one list: status tabs with counts, search, category, sort, grid / list. There is no Courses
 // page any more: Explore (?category=) and the top-bar search (?q=) land here.
 // Removed on the owner's word: daily goal + streak, next quizzes, achievements, the four status cards.
+// Plan 11.6 (owner 2026-12-07, phone-rules): opens on "To do" (finished courses wait under "Completed"), three counts
+// in one row, a one-line "up to date", a one-row Continue, deadlines only for courses not finished, plain covers.
 const SORTS = {
   due: _i18n.messages.mlSortDue,
   recent: _i18n.messages.mlSortRecent,
@@ -50,6 +53,7 @@ const toCard = (course, {
     status = 'due_soon';
   }
   return {
+    courseKey: course.course_key,
     code: course.code,
     title: (0, _i18n.localized)(course.title, locale),
     category: entry?.category || course.category,
@@ -94,6 +98,7 @@ const entryToCard = (e, {
     status = 'due_soon';
   }
   return {
+    courseKey: e.course_key,
     code: e.code,
     title: (0, _i18n.localized)(e.title, locale),
     category: e.category,
@@ -140,27 +145,169 @@ const MyLearningSkeleton = () => /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
   children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_Feedback.Skeleton, {
     width: "40%",
     height: 34
-  }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
-    className: "cls3-top2",
-    children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_Feedback.Skeleton, {
-      height: 260,
-      radius: 24
-    }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_Feedback.Skeleton, {
-      height: 260,
-      radius: 16
-    })]
+  }), /*#__PURE__*/(0, _jsxRuntime.jsx)("div", {
+    className: "cls3-counts",
+    children: [0, 1, 2].map(i => /*#__PURE__*/(0, _jsxRuntime.jsx)(_Feedback.Skeleton, {
+      height: 56,
+      radius: 10
+    }, i))
   }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_Feedback.Skeleton, {
-    height: 52,
-    radius: 14
+    height: 72,
+    radius: 12
+  }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_Feedback.Skeleton, {
+    height: 40,
+    radius: 10
   }), /*#__PURE__*/(0, _jsxRuntime.jsx)("div", {
     className: "cls3-cards cls3-cards--grid cls3-cards--wide",
     children: [0, 1, 2, 3].map(i => /*#__PURE__*/(0, _jsxRuntime.jsx)(_Feedback.Skeleton, {
-      height: 320,
-      radius: 16
+      height: 170,
+      radius: 12
     }, i))
   })]
 });
+
+// Course codes in the thumb: "BLS101" → "BLS".
 exports.MyLearningSkeleton = MyLearningSkeleton;
+const shortCode = code => (code || '').replace(/\d+$/, '').slice(0, 4);
+const COVER = c => ({
+  background: c.colour || 'var(--cls-action)'
+});
+
+// The course to continue, as one row (Plan 11.6: was a 260 px hero).
+const ContinueRow = ({
+  card,
+  minutesLeft
+}) => {
+  const intl = (0, _i18n.useClassroomIntl)();
+  const Link = (0, _LinkContext.useLinkComponent)();
+  const t = (m, v) => intl.formatMessage(m, v);
+  const tone = (0, _Learner.statusTone)(card.status);
+  const started = card.progress > 0;
+  const late = card.daysLeft < 0 ? -card.daysLeft : 0;
+  const line = [card.nextTitle, late > 0 && t(_i18n.messages.daysLate, {
+    n: late
+  }), !late && minutesLeft > 0 && t(_i18n.messages.v2MinLeft, {
+    n: minutesLeft
+  }), !card.nextTitle && t(_i18n.messages.v2PctDone, {
+    pct: Math.round(card.progress)
+  })].filter(Boolean).join(' · ');
+  return /*#__PURE__*/(0, _jsxRuntime.jsxs)(Link, {
+    className: `cls3-cont cls3-tone--${tone} cls3-st--${card.status} cls3-lift`,
+    href: card.resumeHref || card.href,
+    children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
+      className: "cls3-thumb",
+      style: COVER(card),
+      "aria-hidden": "true",
+      children: shortCode(card.code)
+    }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("span", {
+      className: "cls3-cont__txt",
+      children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("b", {
+        children: card.title
+      }), /*#__PURE__*/(0, _jsxRuntime.jsx)("small", {
+        className: late ? 'is-late' : undefined,
+        children: line
+      }), /*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
+        className: "cls3-mini-bar",
+        "aria-hidden": "true",
+        children: /*#__PURE__*/(0, _jsxRuntime.jsx)("i", {
+          style: {
+            width: `${Math.round(card.progress)}%`
+          }
+        })
+      })]
+    }), /*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
+      className: "cls-btn cls-btn--primary cls-btn--sm",
+      children: t(started ? _i18n.messages.continue : _i18n.messages.start)
+    })]
+  });
+};
+exports.ContinueRow = ContinueRow;
+ContinueRow.propTypes = {
+  card: _propTypes.default.shape({
+    code: _propTypes.default.string,
+    title: _propTypes.default.string,
+    status: _propTypes.default.string,
+    progress: _propTypes.default.number,
+    href: _propTypes.default.string,
+    resumeHref: _propTypes.default.string,
+    nextTitle: _propTypes.default.string,
+    daysLeft: _propTypes.default.number,
+    colour: _propTypes.default.string
+  }).isRequired,
+  minutesLeft: _propTypes.default.number
+};
+
+// Deadlines of courses that are not finished (Plan 11.6 bug: a course completed on 30 Nov was listed with Continue).
+const openDeadlines = (deadlines, cards) => {
+  const byKey = Object.fromEntries(cards.filter(c => c.courseKey).map(c => [c.courseKey, c]));
+  return (deadlines || []).filter(d => {
+    const c = byKey[d.course_key];
+    return d.status !== 'completed' && (!c || (0, _Learner.statusTone)(c.status) !== 'done');
+  }).sort((a, b) => (a.days_left ?? 0) - (b.days_left ?? 0));
+};
+exports.openDeadlines = openDeadlines;
+const DeadlineRows = ({
+  items,
+  cards,
+  limit = 4
+}) => {
+  const intl = (0, _i18n.useClassroomIntl)();
+  const Link = (0, _LinkContext.useLinkComponent)();
+  const t = (m, v) => intl.formatMessage(m, v);
+  const byKey = Object.fromEntries(cards.filter(c => c.courseKey).map(c => [c.courseKey, c]));
+  return /*#__PURE__*/(0, _jsxRuntime.jsx)("ul", {
+    className: "cls3-dl2",
+    children: items.slice(0, limit).map(d => {
+      const left = d.days_left ?? 0;
+      const card = byKey[d.course_key];
+      const tone = left < 0 && 'overdue' || left <= 7 && 'soon' || 'todo';
+      const title = (0, _i18n.localized)(d.title, intl.locale) || card?.title;
+      return /*#__PURE__*/(0, _jsxRuntime.jsxs)("li", {
+        className: `cls3-dl2__row cls3-due--${tone}`,
+        children: [/*#__PURE__*/(0, _jsxRuntime.jsxs)("span", {
+          className: "cls3-dl2__date",
+          "aria-hidden": "true",
+          children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("b", {
+            children: (0, _i18n.formatDate)(d.due_at, intl.locale, {
+              month: undefined,
+              year: undefined
+            })
+          }), /*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
+            children: (0, _i18n.formatDate)(d.due_at, intl.locale, {
+              day: undefined,
+              year: undefined
+            })
+          })]
+        }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("span", {
+          className: "cls3-dl2__txt",
+          children: [d.href || card?.href ? /*#__PURE__*/(0, _jsxRuntime.jsx)(Link, {
+            href: d.href || card.resumeHref || card.href,
+            children: title
+          }) : /*#__PURE__*/(0, _jsxRuntime.jsx)("b", {
+            children: title
+          }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("small", {
+            children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
+              className: "cls-sr",
+              children: `${(0, _i18n.formatDate)(d.due_at, intl.locale)} · `
+            }), left < 0 ? t(_i18n.messages.daysLate, {
+              n: -left
+            }) : t(_i18n.messages.daysLeft, {
+              n: left
+            })]
+          })]
+        }), /*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
+          className: `cls3-chip cls3-chip--dot cls3-due-chip--${tone}`,
+          children: t(tone === 'overdue' && _i18n.messages.statusOverdue || tone === 'soon' && _i18n.messages.statusDueSoon || _i18n.messages.v2StTodo)
+        })]
+      }, `${d.assignment_id}-${d.course_key}`);
+    })
+  });
+};
+DeadlineRows.propTypes = {
+  items: _propTypes.default.arrayOf(_propTypes.default.shape({})).isRequired,
+  cards: _propTypes.default.arrayOf(_propTypes.default.shape({})).isRequired,
+  limit: _propTypes.default.number
+};
 const MyLearningView = ({
   dashboard,
   catalogue,
@@ -175,7 +322,7 @@ const MyLearningView = ({
   const t = (m, v) => intl.formatMessage(m, v);
   const [sort, setSort] = (0, _react.useState)('due');
   const [layout, setLayout] = (0, _react.useState)('grid');
-  const [tab, setTab] = (0, _react.useState)('all');
+  const [tab, setTab] = (0, _react.useState)('todo');
   const [q, setQ] = (0, _react.useState)(initialQuery);
   const [cat, setCat] = (0, _react.useState)(initialCategory || 'all');
   const d = dashboard || {};
@@ -207,23 +354,47 @@ const MyLearningView = ({
   const needle = q.trim().toLowerCase();
   // the tabs count what the search and the category leave, so a tab never promises more than it shows
   const found = cards.filter(c => category === 'all' || catKey(c) === category).filter(c => !needle || `${c.title} ${c.code || ''}`.toLowerCase().includes(needle));
-  const countOf = (tone, from) => from.filter(c => (0, _Learner.statusTone)(c.status) === tone).length;
   // courses the learner may take but was not given: their own part under the list, not a "To do"
   const given = found.filter(c => !c.open);
   const more = found.filter(c => c.open).sort(sorters.title);
-  const overdue = countOf('overdue', cards);
-  const shown = given.filter(c => tab === 'all' || (0, _Learner.statusTone)(c.status) === tab).sort(sorters[sort]);
-  const hero = pickResume(cards.filter(c => c.required)) || pickResume(cards.filter(c => c.progress > 0));
+  const isDone = c => (0, _Learner.statusTone)(c.status) === 'done';
+  const inTab = {
+    todo: c => !isDone(c),
+    overdue: c => (0, _Learner.statusTone)(c.status) === 'overdue',
+    done: isDone,
+    all: () => true
+  };
+  const mine = cards.filter(c => !c.open);
+  const todoAll = mine.filter(inTab.todo);
+  const overdue = mine.filter(inTab.overdue).length;
+  const doneAll = mine.filter(isDone).length;
+  const shown = given.filter(inTab[tab] || inTab.all).sort(sorters[sort]);
+  const hero = pickResume(todoAll.filter(c => c.required)) || pickResume(todoAll.filter(c => c.progress > 0));
   const heroLeft = hero?.hours ? Math.max(1, Math.round(hero.hours * 60 * (1 - hero.progress / 100))) : undefined;
-  const filtered = tab !== 'all' || category !== 'all' || Boolean(needle);
+  const deadlines = openDeadlines(d.deadlines, cards);
+  const nextDays = deadlines.find(x => (x.days_left ?? 0) >= 0)?.days_left;
+  const filtered = category !== 'all' || Boolean(needle);
   const clear = () => {
-    setTab('all');
     setCat('all');
     setQ('');
   };
-  const tabs = [['all', t(_i18n.messages.mlAll), given.length], ..._Learner.STATUS_TONES.map(tone => [tone, t(_Learner.TONE_LABEL[tone]), countOf(tone, given)])];
+  const count = fn => given.filter(fn).length;
+  const segs = [['todo', t(_i18n.messages.v2StTodo), count(inTab.todo)], ['done', t(_i18n.messages.statusCompleted), count(isDone)], ['all', t(_i18n.messages.mlAll), given.length]];
+  const tiles = [['todo', t(_i18n.messages.v2StTodo), todoAll.length], ['overdue', t(_i18n.messages.statusOverdue), overdue], ['done', t(_i18n.messages.statusCompleted), doneAll]];
+  const pick = k => {
+    setTab(k);
+    list.current?.scrollIntoView?.({
+      block: 'start',
+      behavior: 'smooth'
+    });
+  };
+  const helloLine = todoAll.length ? [t(_i18n.messages.mlToDoN, {
+    n: todoAll.length
+  }), nextDays != null && t(_i18n.messages.mlNextDue, {
+    n: nextDays
+  })].filter(Boolean).join(' · ') : null;
   return /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
-    className: "cls3-v2",
+    className: "cls3-v2 cls3-ml",
     ref: pageRef,
     children: [/*#__PURE__*/(0, _jsxRuntime.jsxs)("section", {
       className: "cls3-hello",
@@ -232,8 +403,8 @@ const MyLearningView = ({
         children: t(_i18n.messages[(0, _i18n.greetingKey)(now || new Date())], {
           name: firstName
         })
-      }), !down && /*#__PURE__*/(0, _jsxRuntime.jsx)("p", {
-        children: overdue > 0 ? /*#__PURE__*/(0, _jsxRuntime.jsxs)("span", {
+      }), !down && /*#__PURE__*/(0, _jsxRuntime.jsxs)("p", {
+        children: [overdue > 0 && /*#__PURE__*/(0, _jsxRuntime.jsxs)("span", {
           className: "cls3-hello__alert",
           children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_KitIcon.default, {
             src: _icons.Warning,
@@ -241,147 +412,160 @@ const MyLearningView = ({
           }), t(_i18n.messages.v2NeedsAttention, {
             n: overdue
           })]
-        }) : t(_i18n.messages.v2AllGood)
+        }), !overdue && helloLine, !todoAll.length && /*#__PURE__*/(0, _jsxRuntime.jsxs)("span", {
+          className: "cls3-hello__ok",
+          children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_KitIcon.default, {
+            src: _icons.CheckCircle,
+            size: 18
+          }), t(_i18n.messages.v2AllGood)]
+        })]
       })]
     }), down && /*#__PURE__*/(0, _jsxRuntime.jsx)(_Feedback.Notice, {
       onRetry: onRetry,
       children: t(_i18n.messages.notAvailable)
-    }), !down && /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
-      className: "cls3-top2",
-      children: [hero ? /*#__PURE__*/(0, _jsxRuntime.jsx)(_Learner.ResumeHero, {
-        title: hero.title,
-        href: hero.resumeHref || hero.href,
-        progress: Math.round(hero.progress),
-        tone: (0, _Learner.statusTone)(hero.status),
-        nextTitle: hero.nextTitle,
-        minutesLeft: heroLeft,
-        daysLate: hero.daysLeft < 0 ? -hero.daysLeft : 0
-      }) : /*#__PURE__*/(0, _jsxRuntime.jsxs)("section", {
-        className: "cls3-card2 cls3-caught cls3-rise",
-        children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
-          className: "cls3-caught__ic",
-          "aria-hidden": "true",
-          children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_KitIcon.default, {
-            src: _icons.VerifiedUser,
-            size: 34
-          })
-        }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
-          children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("h2", {
-            children: t(_i18n.messages.mlCaughtUp)
-          }), /*#__PURE__*/(0, _jsxRuntime.jsx)("p", {
-            children: t(_i18n.messages.mlCaughtUpHint)
-          })]
+    }), !down && todoAll.length > 0 && /*#__PURE__*/(0, _jsxRuntime.jsx)("div", {
+      className: "cls3-counts",
+      role: "group",
+      "aria-label": t(_i18n.messages.v2Tiles),
+      children: tiles.map(([k, label, n]) => /*#__PURE__*/(0, _jsxRuntime.jsxs)("button", {
+        type: "button",
+        className: `cls3-count cls3-count--${k}${n > 0 ? ' has-items' : ''}`,
+        "aria-pressed": tab === k,
+        onClick: () => pick(k),
+        children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("b", {
+          children: n
+        }), /*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
+          children: label
         })]
-      }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("section", {
-        className: "cls3-card2 cls3-side2 cls3-rise",
+      }, k))
+    }), !down && (hero || deadlines.length > 0) && /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
+      className: "cls3-ml-top",
+      children: [hero && /*#__PURE__*/(0, _jsxRuntime.jsxs)("section", {
+        "aria-labelledby": "cls3-cont-h",
+        children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("h2", {
+          id: "cls3-cont-h",
+          className: "cls3-h3",
+          children: t(_i18n.messages.continue)
+        }), /*#__PURE__*/(0, _jsxRuntime.jsx)(ContinueRow, {
+          card: hero,
+          minutesLeft: heroLeft
+        })]
+      }), deadlines.length > 0 && /*#__PURE__*/(0, _jsxRuntime.jsxs)("section", {
         "aria-labelledby": "cls3-dl",
         children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("h2", {
           id: "cls3-dl",
-          className: "cls3-card2__title",
-          children: t(_i18n.messages.dashDeadlines)
-        }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_Learner.DateDeadlines, {
-          items: d.deadlines
+          className: "cls3-h3",
+          children: t(_i18n.messages.mlDeadlines)
+        }), /*#__PURE__*/(0, _jsxRuntime.jsx)(DeadlineRows, {
+          items: deadlines,
+          cards: cards
         })]
       })]
     }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("section", {
       ref: list,
       className: "cls3-all",
       "aria-labelledby": "cls3-mycourses",
-      children: [/*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
-        className: "cls3-head2",
-        children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("h2", {
-          id: "cls3-mycourses",
-          children: t(_i18n.messages.v2MyCourses)
-        }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
-          children: [/*#__PURE__*/(0, _jsxRuntime.jsxs)("label", {
-            className: "cls3-filter",
-            htmlFor: "cls3-ml-q",
-            children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_KitIcon.default, {
-              src: _icons.Search,
-              size: 18
-            }), /*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
-              className: "cls-sr",
-              children: t(_i18n.messages.coursesFilterLabel)
-            }), /*#__PURE__*/(0, _jsxRuntime.jsx)("input", {
-              id: "cls3-ml-q",
-              type: "search",
-              value: q,
-              placeholder: t(_i18n.messages.coursesFilter),
-              onChange: e => setQ(e.target.value)
-            })]
-          }), categories.length > 1 && /*#__PURE__*/(0, _jsxRuntime.jsx)(_Dropdown.default, {
-            id: "cls3-ml-cat",
-            label: t(_i18n.messages.mlCategory),
-            hideLabel: true,
-            value: category,
-            options: [{
-              value: 'all',
-              label: t(_i18n.messages.mlAllCategories)
-            }, ...categories.map(([value, label]) => ({
-              value,
-              label
-            }))],
-            onChange: setCat
-          }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_Dropdown.default, {
-            id: "cls3-sort",
-            label: t(_i18n.messages.mlSort),
-            hideLabel: true,
-            value: sort,
-            options: Object.entries(SORTS).map(([value, m]) => ({
-              value,
-              label: t(m)
-            })),
-            onChange: setSort
-          }), /*#__PURE__*/(0, _jsxRuntime.jsx)("div", {
-            className: "cls3-toggle",
-            role: "group",
-            "aria-label": t(_i18n.messages.mlView),
-            children: [['grid', _icons.GridView, _i18n.messages.mlGrid], ['list', _icons.ViewList, _i18n.messages.mlList]].map(([k, icon, m]) => /*#__PURE__*/(0, _jsxRuntime.jsx)("button", {
-              type: "button",
-              "aria-pressed": layout === k,
-              "aria-label": t(m),
-              onClick: () => setLayout(k),
-              children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_KitIcon.default, {
-                src: icon,
-                size: 18
-              })
-            }, k))
-          })]
-        })]
+      children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("h2", {
+        id: "cls3-mycourses",
+        className: "cls3-h3",
+        children: t(_i18n.messages.v2MyCourses)
       }), !down && /*#__PURE__*/(0, _jsxRuntime.jsx)("div", {
-        className: "cls3-stabs",
+        className: "cls3-seg",
         role: "group",
-        "aria-label": t(_i18n.messages.v2Tiles),
-        children: tabs.map(([k, label, n]) => /*#__PURE__*/(0, _jsxRuntime.jsxs)("button", {
+        "aria-label": t(_i18n.messages.mlView),
+        children: segs.map(([k, label, n]) => /*#__PURE__*/(0, _jsxRuntime.jsxs)("button", {
           type: "button",
-          className: `cls3-stab cls3-tone--${k}`,
-          "aria-pressed": tab === k,
+          "aria-pressed": tab === k || k === 'todo' && tab === 'overdue',
           onClick: () => setTab(k),
-          children: [label, /*#__PURE__*/(0, _jsxRuntime.jsx)("b", {
+          children: [label, /*#__PURE__*/(0, _jsxRuntime.jsx)("small", {
             children: n
           })]
         }, k))
+      }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
+        className: "cls3-ml-tools",
+        children: [/*#__PURE__*/(0, _jsxRuntime.jsxs)("label", {
+          className: "cls3-filter",
+          htmlFor: "cls3-ml-q",
+          children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_KitIcon.default, {
+            src: _icons.Search,
+            size: 18
+          }), /*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
+            className: "cls-sr",
+            children: t(_i18n.messages.coursesFilterLabel)
+          }), /*#__PURE__*/(0, _jsxRuntime.jsx)("input", {
+            id: "cls3-ml-q",
+            type: "search",
+            value: q,
+            placeholder: t(_i18n.messages.coursesFilter),
+            onChange: e => setQ(e.target.value)
+          })]
+        }), categories.length > 1 && /*#__PURE__*/(0, _jsxRuntime.jsx)(_Dropdown.default, {
+          id: "cls3-ml-cat",
+          label: t(_i18n.messages.mlCategory),
+          hideLabel: true,
+          value: category,
+          options: [{
+            value: 'all',
+            label: t(_i18n.messages.mlAllCategories)
+          }, ...categories.map(([value, label]) => ({
+            value,
+            label
+          }))],
+          onChange: setCat
+        }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_Dropdown.default, {
+          id: "cls3-sort",
+          label: t(_i18n.messages.mlSort),
+          hideLabel: true,
+          value: sort,
+          options: Object.entries(SORTS).map(([value, m]) => ({
+            value,
+            label: t(m)
+          })),
+          onChange: setSort
+        }), /*#__PURE__*/(0, _jsxRuntime.jsx)("div", {
+          className: "cls3-toggle",
+          role: "group",
+          "aria-label": t(_i18n.messages.mlView),
+          children: [['grid', _icons.GridView, _i18n.messages.mlGrid], ['list', _icons.ViewList, _i18n.messages.mlList]].map(([k, icon, m]) => /*#__PURE__*/(0, _jsxRuntime.jsx)("button", {
+            type: "button",
+            "aria-pressed": layout === k,
+            "aria-label": t(m),
+            onClick: () => setLayout(k),
+            children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_KitIcon.default, {
+              src: icon,
+              size: 18
+            })
+          }, k))
+        })]
       }), /*#__PURE__*/(0, _jsxRuntime.jsx)("p", {
         className: "cls-sr",
         role: "status",
         children: t(_i18n.messages.coursesCount, {
-          n: shown.length + (tab === 'all' ? more.length : 0)
+          n: shown.length
         })
-      }), !down && shown.length === 0 && !(tab === 'all' && more.length > 0) && /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
+      }), !down && shown.length === 0 && /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
         className: "cls3-empty",
         children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("p", {
-          children: t(cards.length ? _i18n.messages.mlNoMatch : _i18n.messages.mlEmpty)
+          children: t(filtered && _i18n.messages.mlNoMatch || (cards.length ? _i18n.messages.mlNothingToDo : _i18n.messages.mlEmpty))
         }), filtered && /*#__PURE__*/(0, _jsxRuntime.jsx)("button", {
           type: "button",
           className: "cls-btn cls-btn--secondary cls-btn--sm",
           onClick: clear,
           children: t(_i18n.messages.v2ShowAll)
+        }), !filtered && tab === 'todo' && count(isDone) > 0 && /*#__PURE__*/(0, _jsxRuntime.jsx)("button", {
+          type: "button",
+          className: "cls-btn cls-btn--secondary cls-btn--sm",
+          onClick: () => setTab('done'),
+          children: t(_i18n.messages.mlShowCompleted, {
+            n: count(isDone)
+          })
         })]
       }), shown.length > 0 && /*#__PURE__*/(0, _jsxRuntime.jsx)("div", {
         className: `cls3-cards cls3-cards--${layout} cls3-cards--wide`,
         children: shown.map(_ref => {
           let {
-              open
+              open,
+              courseKey
             } = _ref,
             c = _objectWithoutProperties(_ref, _excluded);
           return /*#__PURE__*/(0, _jsxRuntime.jsx)(_CourseCard.default, _objectSpread(_objectSpread({}, c), {}, {
@@ -394,6 +578,7 @@ const MyLearningView = ({
         "aria-labelledby": "cls3-more",
         children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("h2", {
           id: "cls3-more",
+          className: "cls3-h3",
           children: t(_i18n.messages.mlMore)
         }), /*#__PURE__*/(0, _jsxRuntime.jsx)("p", {
           children: t(_i18n.messages.mlMoreHint)
@@ -401,7 +586,8 @@ const MyLearningView = ({
           className: `cls3-cards cls3-cards--${layout} cls3-cards--wide`,
           children: more.map(_ref2 => {
             let {
-                open
+                open,
+                courseKey
               } = _ref2,
               c = _objectWithoutProperties(_ref2, _excluded2);
             return /*#__PURE__*/(0, _jsxRuntime.jsx)(_CourseCard.default, _objectSpread(_objectSpread({}, c), {}, {

@@ -97,6 +97,20 @@ describe('ClassroomShell3', () => {
     expect(btn).toHaveFocus();
   });
 
+  it('phone (Plan 11.6): the account menu also holds Explore and the language; search opens from an icon', () => {
+    const onLocaleChange = jest.fn();
+    shell({ onLocaleChange, allCoursesHref: '/courses' });
+    fireEvent.click(screen.getByRole('button', { name: /Account menu|Nok Srisuk/ }));
+    const explore = screen.getByRole('group', { name: 'Explore' });
+    expect(explore.querySelector('a[href="/courses?category=compliance"]')).not.toBeNull();
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'ไทย (Thai)' }));
+    expect(onLocaleChange).toHaveBeenCalledWith('th');
+    const toggle = screen.getByRole('button', { name: 'Search courses and help', expanded: false });
+    fireEvent.click(toggle);
+    expect(toggle.closest('header')).toHaveClass('is-searching');
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  });
+
   it('language menu switches EN → TH', () => {
     const onLocaleChange = jest.fn();
     shell({ onLocaleChange });

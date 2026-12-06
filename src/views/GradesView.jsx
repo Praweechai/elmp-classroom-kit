@@ -1,19 +1,16 @@
 import { useMemo, useState } from 'react';
 import PropTypes from 'prop-types';
-import { Search } from '@openedx/paragon/icons';
+import { ChevronRight, Search } from '@openedx/paragon/icons';
 
 import {
   formatDate, localized, messages, useClassroomIntl,
 } from '../i18n';
 import { pctOf } from '../components/Dashboard';
-import CourseCover, { CATEGORIES } from '../components/CourseCover';
 import { StatusChip } from '../components/CourseCard2';
 import Dropdown from '../components/Dropdown';
 import { Notice, Skeleton } from '../components/Feedback';
 import KitIcon from '../components/KitIcon';
-import {
-  STATUS_TONES, TONE_LABEL, statusTone, usePageEnter,
-} from '../components/Learner21';
+import { statusTone, usePageEnter } from '../components/Learner21';
 import { useLinkComponent } from '../components/LinkContext';
 import PageStrip from '../components/PageStrip';
 
@@ -23,7 +20,6 @@ import PageStrip from '../components/PageStrip';
 // (score + status + due date; dates the Portal does not know show "—").
 
 const KIND = { quiz: messages.grKindQuiz, activity: messages.grKindActivity, exam: messages.grKindExam };
-const SORTS = { recent: messages.mlSortRecent, due: messages.mlSortDue, name: messages.mlSortTitle };
 const pct = (score, max) => Math.round((score / max) * 100);
 
 // CA-11 courses + CA-11 deadlines + CA-16 rows → one list (CA-16-only courses are kept too).
@@ -73,40 +69,40 @@ const sorters = {
   name: (a, b) => a.title.localeCompare(b.title),
 };
 
+// Plan 11.6 (owner 2026-12-07): a grade report like Moodle's "Courses I am taking": Course name | Grade, one line per
+// course; tapping a course opens its graded items. Status and Completed columns from 768 px.
 const PartsTable = ({ row, passMark }) => {
   const intl = useClassroomIntl();
   const t = (m, v) => intl.formatMessage(m, v);
   return (
-    <div className="cls3-table-wrap">
-      <table className="cls3-table">
-        <caption className="cls-sr">{row.title}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t(messages.grColAssessment)}</th>
-            <th scope="col">{t(messages.grColType)}</th>
-            <th scope="col">{t(messages.colScore)}</th>
-            <th scope="col">{t(messages.grColAttempts)}</th>
-            <th scope="col">{t(messages.grColPercent)}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {row.parts.map((p) => {
-            const graded = p.score != null;
-            const percent = graded ? pct(p.score, p.max) : null;
-            const ok = p.passed ?? percent >= passMark;
-            return (
-              <tr key={p.block_id}>
-                <th scope="row">{localized(p.name, intl.locale)}</th>
-                <td>{KIND[p.kind] ? t(KIND[p.kind]) : p.kind}</td>
-                <td className="cls-num">{graded ? `${p.score} / ${p.max}` : t(messages.grPending)}</td>
-                <td className="cls-num">{p.attempts ?? 0}</td>
-                <td>{graded ? <span className={`cls3-chip cls3-tone--${ok ? 'done' : 'overdue'}`}>{`${percent}%`}</span> : '—'}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+    <table className="cls3-gparts">
+      <caption className="cls-sr">{t(messages.grItems, { title: row.title })}</caption>
+      <thead>
+        <tr>
+          <th scope="col">{t(messages.grColAssessment)}</th>
+          <th scope="col" className="cls3-gcol-wide">{t(messages.grColType)}</th>
+          <th scope="col" className="cls3-gcol-wide cls-num">{t(messages.grColAttempts)}</th>
+          <th scope="col" className="cls-num">{t(messages.colScore)}</th>
+          <th scope="col" className="cls-num">{t(messages.grColPercent)}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {row.parts.map((p) => {
+          const graded = p.score != null;
+          const percent = graded ? pct(p.score, p.max) : null;
+          const ok = p.passed ?? percent >= passMark;
+          return (
+            <tr key={p.block_id}>
+              <th scope="row">{localized(p.name, intl.locale)}</th>
+              <td className="cls3-gcol-wide">{KIND[p.kind] ? t(KIND[p.kind]) : p.kind}</td>
+              <td className="cls3-gcol-wide cls-num">{p.attempts ?? 0}</td>
+              <td className="cls-num">{graded ? `${p.score} / ${p.max}` : t(messages.grPending)}</td>
+              <td className={`cls-num${(graded && ok && ' is-pass') || (graded && ' is-low') || ''}`}>{graded ? `${percent}%` : '–'}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
   );
 };
 PartsTable.propTypes = {
@@ -114,69 +110,77 @@ PartsTable.propTypes = {
   passMark: PropTypes.number.isRequired,
 };
 
+const fmtPct = (v) => `${Number(v).toFixed(2)} %`;
+
 const GradeRow = ({ row, passMark, index }) => {
   const intl = useClassroomIntl();
   const Link = useLinkComponent();
   const t = (m, v) => intl.formatMessage(m, v);
   const [open, setOpen] = useState(false);
   const tone = statusTone(row.status);
-  const date = (v) => (v ? formatDate(v, intl.locale) : '—');
-  const late = tone === 'overdue';
+  const date = (v) => (v ? formatDate(v, intl.locale) : '–');
   const detailsId = `cls3-gr-more-${row.code || index}`;
+  const can = row.parts.length > 0;
+  const passed = row.score != null && (tone === 'done' || row.score >= passMark);
+  let meta = row.code ? [row.code] : [];
+  if (tone === 'done' && row.completedAt) {
+    meta = [...meta, t(messages.v2CompletedOn, { date: date(row.completedAt) })];
+  } else {
+    const due = row.dueAt && t(messages.cardDue, { date: date(row.dueAt) });
+    meta = [...meta, t(messages.v2PctDone, { pct: row.progress }), due];
+  }
   return (
-    <li className={`cls3-row cls3-tone--${tone} cls3-lift cls3-rise`}>
-      <div className="cls3-row__thumb" aria-hidden="true">
-        <CourseCover category={CATEGORIES.includes(row.category) ? row.category : 'general'} code={row.code} />
-      </div>
-      <div className="cls3-row__main">
-        <div className="cls3-row__kind">
-          {row.code && <span className="cls3-code">{row.code}</span>}
-          <span className={`cls3-req-tag${row.required ? '' : ' cls3-req-tag--opt'}`}>
-            {t(row.required ? messages.cardRequired : messages.v2Optional)}
-          </span>
-        </div>
-        {row.href ? <Link className="cls3-row__title" href={row.href}>{row.title}</Link> : <span className="cls3-row__title">{row.title}</span>}
-        {row.progress > 0 && (
-          <div className="cls-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={row.progress} aria-label={row.title}>
-            <i style={{ width: `${row.progress}%` }} />
-          </div>
-        )}
-        {row.parts.length > 0 && (
-          <button type="button" className="cls3-linkbtn" aria-expanded={open} aria-controls={detailsId} onClick={() => setOpen(!open)}>
-            {t(open ? messages.v2HideDetails : messages.v2Details)}
-          </button>
-        )}
-      </div>
-      <div className="cls3-row__col cls3-col-start"><span>{t(messages.v2Started)}</span><b>{date(row.startedAt)}</b></div>
-      <div className="cls3-row__col cls3-col-due"><span>{t(messages.v2Due)}</span><b className={late ? 'is-late' : undefined}>{date(row.dueAt)}</b></div>
-      <div className="cls3-row__col cls3-col-done"><span>{t(messages.v2Completed)}</span><b>{date(row.completedAt)}</b></div>
-      <div className="cls3-row__col cls3-col-score">
-        <span>{t(messages.v2BestScore)}</span>
-        <b className="cls3-row__score">
-          {row.score == null ? '—' : <>{`${row.score}%`}<small>{t(messages.v2PassMark, { pct: passMark })}</small></>}
-        </b>
-      </div>
-      <div className="cls3-row__col cls3-col-status"><span>{t(messages.v2Status)}</span><StatusChip status={row.status} /></div>
-      <div className="cls3-row__mobile" aria-hidden="true">
-        {row.dueAt && <span>{`${t(messages.v2Due)}: ${date(row.dueAt)}`}</span>}
-        {row.completedAt && <span>{`${t(messages.v2Completed)}: ${date(row.completedAt)}`}</span>}
-        {row.score != null && <span>{`${t(messages.v2BestScore)}: ${row.score}%`}</span>}
-      </div>
-      {open && <div className="cls3-row__more" id={detailsId}><PartsTable row={row} passMark={passMark} /></div>}
-    </li>
+    <>
+      <tr className={`cls3-grow cls3-tone--${tone}${open ? ' is-open' : ''}${can ? ' is-click' : ''}`} onClick={can ? () => setOpen(!open) : undefined}>
+        <th scope="row">
+          {row.href
+            ? <Link className="cls3-grow__name" href={row.href} onClick={(e) => e.stopPropagation()}>{row.title}</Link>
+            : <span className="cls3-grow__name">{row.title}</span>}
+          <small>{meta.filter(Boolean).join(' · ')}</small>
+        </th>
+        <td className="cls3-gcol-wide"><StatusChip status={row.status} /></td>
+        <td className="cls3-gcol-wide">{date(row.completedAt)}</td>
+        <td className="cls-num">
+          {row.score == null
+            ? <span className="cls3-grade is-none">–<small>{t(messages.grNotGraded)}</small></span>
+            : (
+              <span className={`cls3-grade ${passed ? 'is-pass' : 'is-low'}`}>
+                {fmtPct(row.score)}
+                <small>{t(passed ? messages.grPassed : messages.grBelow)}</small>
+              </span>
+            )}
+        </td>
+        <td className="cls3-grow__more">
+          {can && (
+            <button
+              type="button"
+              className="cls3-gbtn"
+              aria-expanded={open}
+              aria-controls={detailsId}
+              aria-label={t(messages.grItems, { title: row.title })}
+              onClick={(e) => { e.stopPropagation(); setOpen(!open); }}
+            >
+              <KitIcon src={ChevronRight} size={20} />
+            </button>
+          )}
+        </td>
+      </tr>
+      {open && (
+        <tr className="cls3-grow-parts" id={detailsId}>
+          <td colSpan={5}><PartsTable row={row} passMark={passMark} /></td>
+        </tr>
+      )}
+    </>
   );
 };
 GradeRow.propTypes = {
   row: PropTypes.shape({
     code: PropTypes.string,
     title: PropTypes.string,
-    category: PropTypes.string,
-    required: PropTypes.bool,
     status: PropTypes.string,
     progress: PropTypes.number,
     href: PropTypes.string,
     score: PropTypes.number,
-    startedAt: PropTypes.string,
     dueAt: PropTypes.string,
     completedAt: PropTypes.string,
     parts: PropTypes.arrayOf(PropTypes.shape({})),
@@ -185,69 +189,85 @@ GradeRow.propTypes = {
   index: PropTypes.number.isRequired,
 };
 
+const SHOW = { all: messages.mlAll, graded: messages.grShowGraded, none: messages.grNotGraded };
+
 const GradesView = ({
   dashboard, grades, status = 'ready', passMark = 60, onRetry,
 }) => {
   const intl = useClassroomIntl();
   const t = (m, v) => intl.formatMessage(m, v);
   const [q, setQ] = useState('');
-  const [tone, setTone] = useState('all');
-  const [sort, setSort] = useState('recent');
+  const [show, setShow] = useState('all');
   const pageRef = usePageEnter([status]);
   const rows = useMemo(() => gradeRows({ dashboard, grades, locale: intl.locale }), [dashboard, grades, intl.locale]);
 
-  const intro = <PageStrip id="cls3-grades-strip" title={t(messages.shell3Grades)}>{t(messages.v2GradesSub)}</PageStrip>;
+  const intro = <PageStrip id="cls3-grades-strip" title={t(messages.shell3Grades)} />;
   if (status === 'loading') {
     return (
       <div className="cls3-v2" aria-busy="true">
         {intro}
-        {[0, 1, 2].map((i) => <Skeleton key={i} height={118} radius={16} />)}
+        <Skeleton height={20} width="60%" />
+        {[0, 1, 2, 3].map((i) => <Skeleton key={i} height={56} radius={8} />)}
       </div>
     );
   }
   const needle = q.trim().toLowerCase();
   const shown = rows
-    .filter((r) => tone === 'all' || statusTone(r.status) === tone)
+    .filter((r) => show === 'all' || (show === 'graded' ? r.score != null : r.score == null))
     .filter((r) => !needle || `${r.title} ${r.code || ''}`.toLowerCase().includes(needle))
-    .sort(sorters[sort]);
+    // not finished first (what is still open), then the most recent
+    .sort((a, b) => (Number(statusTone(a.status) === 'done') - Number(statusTone(b.status) === 'done')) || sorters.recent(a, b));
+  const graded = rows.filter((r) => r.score != null);
+  const average = graded.length ? Math.round(graded.reduce((s, r) => s + r.score, 0) / graded.length) : null;
+  const passedN = graded.filter((r) => statusTone(r.status) === 'done' || r.score >= passMark).length;
 
   return (
-    <div className="cls3-v2" ref={pageRef}>
+    <div className="cls3-v2 cls3-gr" ref={pageRef}>
       {intro}
       {status === 'error' && <Notice onRetry={onRetry}>{t(messages.notAvailable)}</Notice>}
       {status !== 'error' && (
         <>
-          <div className="cls3-filters">
+          <p className="cls3-sumline">
+            {average != null && <span>{t(messages.grAvgPct, { pct: average })}</span>}
+            <span>{t(messages.grPassedN, { n: passedN, total: rows.length })}</span>
+            <span>{t(messages.pgPassLine, { pct: passMark })}</span>
+          </p>
+          <div className="cls3-filters cls3-gr-tools">
             <label className="cls3-field" htmlFor="cls3-gr-q">
               <KitIcon src={Search} size={18} />
               <span className="cls-sr">{t(messages.v2Search)}</span>
               <input id="cls3-gr-q" type="search" value={q} placeholder={t(messages.v2Search)} onChange={(e) => setQ(e.target.value)} />
             </label>
-            <div className="cls3-filters__end">
-              <Dropdown
-                id="cls3-gr-status"
-                label={t(messages.v2Status)}
-                value={tone}
-                options={[{ value: 'all', label: t(messages.mlAll) },
-                  ...STATUS_TONES.map((k) => ({ value: k, label: t(TONE_LABEL[k]) }))]}
-                onChange={setTone}
-              />
-              <Dropdown
-                id="cls3-gr-sort"
-                label={t(messages.mlSort)}
-                hideLabel
-                value={sort}
-                options={Object.entries(SORTS).map(([value, m]) => ({ value, label: t(m) }))}
-                onChange={setSort}
-              />
-            </div>
+            <Dropdown
+              id="cls3-gr-show"
+              label={t(messages.v2Status)}
+              hideLabel
+              value={show}
+              options={Object.entries(SHOW).map(([value, m]) => ({ value, label: t(m) }))}
+              onChange={setShow}
+            />
           </div>
-          <p className="cls3-count" role="status">{t(messages.coursesCount, { n: shown.length })}</p>
+          <p className="cls-sr" role="status">{t(messages.coursesCount, { n: shown.length })}</p>
           {shown.length > 0 ? (
-            <ul className="cls3-rows">
-              {shown.map((r, i) => <GradeRow key={r.key} row={r} passMark={passMark} index={i} />)}
-            </ul>
+            <div className="cls3-gtable-wrap cls3-rise">
+              <table className="cls3-gtable">
+                <caption className="cls-sr">{t(messages.shell3Grades)}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{t(messages.grColCourse)}</th>
+                    <th scope="col" className="cls3-gcol-wide">{t(messages.v2Status)}</th>
+                    <th scope="col" className="cls3-gcol-wide">{t(messages.v2Completed)}</th>
+                    <th scope="col" className="cls-num">{t(messages.grGradeCol)}</th>
+                    <th scope="col"><span className="cls-sr">{t(messages.v2Details)}</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.map((r, i) => <GradeRow key={r.key} row={r} passMark={passMark} index={i} />)}
+                </tbody>
+              </table>
+            </div>
           ) : <p className="cls3-empty">{t(rows.length ? messages.coursesEmpty : messages.grEmpty)}</p>}
+          {graded.some((r) => r.parts.length) && <p className="cls3-note">{t(messages.grTapHint)}</p>}
         </>
       )}
     </div>

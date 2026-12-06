@@ -16,60 +16,61 @@ const choose = (box, option) => {
   fireEvent.click(screen.getByRole('combobox', { name: new RegExp(`^${box}`) }));
   fireEvent.click(screen.getByRole('option', { name: option }));
 };
-const cardTitles = () => screen.getAllByRole('article').map((a) => within(a).getByRole('heading').textContent);
+const rowTitles = () => [...document.querySelectorAll('.cls3-certrow')].map((li) => within(li).getByRole('heading').textContent);
 
-describe('GradesView 2.1 (S-102)', () => {
-  const rows = () => screen.getAllByRole('listitem').filter((li) => li.classList.contains('cls3-row'));
-  const rowOf = (name) => rows().find((li) => li.textContent.includes(name));
-  const titles = () => rows().map((li) => li.querySelector('.cls3-row__title').textContent);
+describe('GradesView 2.3 (S-102, Plan 11.6: Moodle-style report)', () => {
+  const rows = () => [...document.querySelectorAll('tr.cls3-grow')];
+  const rowOf = (name) => rows().find((tr) => tr.textContent.includes(name));
+  const titles = () => rows().map((tr) => tr.querySelector('.cls3-grow__name').textContent);
 
-  it('Part 1 (CA-11 only): one row per course with due, best score, pass mark, tone chip; axe clean', async () => {
+  it('Part 1 (CA-11 only): Course name | Grade, one row per course, open courses first; axe clean', async () => {
     const { container } = renderKit(<GradesView dashboard={dashboard.data} />);
     expect(screen.getByRole('heading', { name: 'Grades', level: 2 })).toBeInTheDocument();
-    expect(screen.getByText('Every course you were given, with dates and your best final-quiz score.')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Course name' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Grade' })).toBeInTheDocument();
     expect(rows()).toHaveLength(4);
+    expect(titles()[3]).toBe('Hospital Regulations'); // the finished course comes last
     const inf = rowOf('Infection Control');
     expect(inf).toHaveClass('cls3-tone--progress');
-    expect(within(inf).getByText('100%')).toBeInTheDocument();
-    expect(within(inf).getByText('/ 60% to pass')).toBeInTheDocument();
-    expect(within(inf).getByText('Required')).toBeInTheDocument();
+    expect(within(inf).getByText(/100\.00 %/)).toBeInTheDocument();
+    expect(within(inf).getByText('Passed')).toBeInTheDocument();
     expect(within(inf).getByRole('link', { name: 'Infection Control & Hand Hygiene' })).toHaveAttribute('href', '#inf101');
     const psb = rowOf('Patient Safety');
     expect(psb).toHaveClass('cls3-tone--overdue');
-    expect(within(psb).getByText('10 Oct 2026')).toHaveClass('is-late');
-    expect(within(rowOf('Fire Safety')).getByText('Optional')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Details' })).toBeNull(); // no parts before CA-16
+    expect(within(psb).getByText('Not graded yet')).toBeInTheDocument();
+    expect(psb).toHaveTextContent('Due 10 Oct 2026');
+    expect(screen.getByText('Pass mark 60%')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Graded items/ })).toBeNull(); // no parts before CA-16
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('CA-16: dates + best score from grades; Details opens the graded parts', () => {
+  it('CA-16: grade from grades; tapping the course opens its graded items', () => {
     renderKit(<GradesView dashboard={dashboard.data} grades={grades.data} />);
     const inf = rowOf('Infection Control');
-    expect(within(inf).getByText('2 Oct 2026')).toBeInTheDocument(); // started
-    expect(within(inf).getByText('93%')).toBeInTheDocument();
-    expect(within(rowOf('Hospital Regulations')).getByText('27 Oct 2026')).toBeInTheDocument(); // completed
-    const btn = within(inf).getByRole('button', { name: 'Details' });
+    expect(within(inf).getByText(/93\.00 %/)).toBeInTheDocument();
+    expect(rowOf('Hospital Regulations')).toHaveTextContent('Completed 27 Oct 2026');
+    expect(screen.getByText(/% average$/)).toBeInTheDocument();
+    const btn = within(inf).getByRole('button', { name: /^Graded items for Infection Control/ });
     expect(btn).toHaveAttribute('aria-expanded', 'false');
-    fireEvent.click(btn);
-    const final = within(inf).getByRole('row', { name: /Final quiz/ });
+    fireEvent.click(inf);
+    expect(btn).toHaveAttribute('aria-expanded', 'true');
+    const parts = screen.getByRole('table', { name: /^Graded items for Infection Control/ });
+    const final = within(parts).getByRole('row', { name: /Final quiz/ });
     expect(within(final).getByText('Pending')).toBeInTheDocument();
     expect(within(final).getByText('Exam')).toBeInTheDocument();
-    fireEvent.click(within(inf).getByRole('button', { name: 'Hide details' }));
-    expect(within(inf).queryByRole('table')).toBeNull();
+    fireEvent.click(btn);
+    expect(screen.queryByRole('table', { name: /^Graded items for Infection Control/ })).toBeNull();
   });
 
-  it('search, status filter and sort', () => {
+  it('search and graded / not graded filter', () => {
     renderKit(<GradesView dashboard={dashboard.data} grades={grades.data} />);
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search courses' }), { target: { value: 'reg1' } });
     expect(titles()).toEqual(['Hospital Regulations']);
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search courses' }), { target: { value: '' } });
-    choose('Status', 'Overdue');
-    expect(titles()).toEqual(['Patient Safety Basics']);
-    choose('Status', 'All');
-    choose('Sort', 'Title A–Z');
-    expect(titles()[0]).toBe('Fire Safety on the Ward');
-    choose('Sort', 'Due date');
-    expect(titles()[0]).toBe('Patient Safety Basics');
+    choose('Status', 'Not graded yet');
+    expect(rows().every((tr) => tr.textContent.includes('Not graded yet'))).toBe(true);
+    choose('Status', 'Graded');
+    expect(rows().some((tr) => tr.textContent.includes('Not graded yet'))).toBe(false);
   });
 
   it('gradeRows keeps CA-16-only courses', () => {
@@ -105,50 +106,39 @@ describe('ProgressView (S-103)', () => {
     { locale },
   );
 
-  it('ring counts every state, says what to do next; axe clean', async () => {
+  it('one summary row: ring, what needs action, numbers, do next; axe clean', async () => {
     const { container } = full();
     expect(screen.getByRole('heading', { name: 'My progress', level: 2 })).toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'Up to date: 1, In progress: 1, Due soon: 3, Overdue: 1' })).toBeInTheDocument();
-    expect(screen.getByText('4 items need action')).toBeInTheDocument();
-    const req = screen.getByRole('region', { name: 'Required training' });
-    expect(within(req).getByText('Infection Control & Hand Hygiene')).toBeInTheDocument();
-    expect(within(req).getByRole('link', { name: 'Continue' })).toHaveAttribute('href', '#inf101');
+    expect(screen.getByRole('img', { name: 'Required training' })).toHaveTextContent('1/6');
+    const sum = screen.getByRole('region', { name: '4 items need action' });
+    expect(within(sum).getByText('Courses').nextSibling).toHaveTextContent('1/4');
+    expect(within(sum).getByText('Quizzes passed').nextSibling).toHaveTextContent('12/20');
+    expect(within(sum).getByText('Average score').nextSibling).toHaveTextContent('91%');
+    expect(within(sum).getByText('Infection Control & Hand Hygiene')).toBeInTheDocument();
+    expect(within(sum).getByRole('link', { name: 'Continue' })).toHaveAttribute('href', '#inf101');
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('numbers: courses, quizzes, certificates, average', () => {
+  it('each course is one row: %, step 1-4 and quiz score or due date; finished last', () => {
     full();
-    const nums = within(screen.getByRole('list', { name: 'My numbers' })).getAllByRole('listitem').map((li) => li.textContent);
-    expect(nums).toEqual(['1 / 4Courses completed', '12 / 20Quizzes passed', '2Certificates', '91%Average score']);
+    const rows = [...document.querySelectorAll('.cls3-pgrow')];
+    expect(rows).toHaveLength(4);
+    expect(rows[3]).toHaveTextContent('Hospital Regulations');
+    expect(rows[3]).toHaveTextContent('100%');
+    expect(within(rows[3]).getByRole('img', { name: '4 of 4 steps' })).toBeInTheDocument();
+    const fire = rows.find((r) => r.textContent.includes('Fire Safety'));
+    expect(fire).toHaveTextContent('Not started');
+    expect(within(fire).getByRole('img', { name: '0 of 4 steps' })).toBeInTheDocument();
+    const psb = rows.find((r) => r.textContent.includes('Patient Safety'));
+    expect(psb).toHaveClass('cls3-tone--overdue');
+    expect(psb.querySelector('.is-late')).toHaveTextContent('Due 10 Oct 2026');
   });
 
-  it('road to the certificates: four stops per course', () => {
+  it('no valid-until list, training calendar or quiz chart (renewals are HR\'s job, owner 2026-12-07)', () => {
     full();
-    const track = screen.getByRole('list', { name: 'Hospital Regulations' });
-    expect(within(track).getAllByRole('listitem')).toHaveLength(4);
-    expect(track.querySelectorAll('.is-on')).toHaveLength(3); // passed, no certificate in the list yet
-    expect(track.querySelector('.is-next')).toHaveTextContent('Certificate');
-    const fire = screen.getByRole('list', { name: 'Fire Safety on the Ward' });
-    expect(fire.querySelector('.is-next')).toHaveTextContent('Start');
-  });
-
-  it('training calendar: late and left days, valid-until', () => {
-    full();
-    const cal = screen.getByRole('region', { name: 'Training calendar' });
-    expect(within(cal).getByText('13 days late')).toBeInTheDocument();
-    expect(within(cal).getByText('29 days left')).toBeInTheDocument();
-    expect(within(cal).getByText(/^Valid until 14 Sept? 2027$/)).toBeInTheDocument();
-  });
-
-  it('scores against the pass mark; not taken is not a zero', () => {
-    full({ passMark: 90 });
-    const box = screen.getByRole('region', { name: 'Quiz scores' });
-    expect(within(box).getByText('Pass mark 90%')).toBeInTheDocument();
-    const row = (name) => within(box).getAllByRole('listitem').find((li) => li.textContent.includes(name));
-    expect(row('Infection')).toHaveClass('is-ok');
-    expect(row('Hospital')).toHaveClass('is-low');
-    expect(row('Fire')).toHaveClass('is-empty');
-    expect(row('Fire')).toHaveTextContent('Not taken');
+    expect(screen.queryByRole('region', { name: 'Training calendar' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Quiz scores' })).toBeNull();
+    expect(document.body.textContent).not.toMatch(/Valid until|days left/);
   });
 
   it('learning time: 8 weeks, then this week; weeks may arrive later', () => {
@@ -169,7 +159,7 @@ describe('ProgressView (S-103)', () => {
     unmount();
     const ok = { groups: [{ key: 'everyone', items: [{ ...compliance.data.groups[0].items[3] }] }], licence: null };
     renderKit(<ProgressView dashboard={dashboard.data} compliance={ok} now={now} />);
-    expect(screen.getByText('You are up to date. Nice work!')).toBeInTheDocument();
+    expect(screen.getByText('Required training up to date')).toBeInTheDocument();
   });
 
   it('nextItem: most urgent, earliest, then the order of My Learning', () => {
@@ -203,15 +193,18 @@ describe('CertificatesView2 (S-104)', () => {
     />,
   );
 
-  it('earned, revoked and locked cards; verify link; axe clean', async () => {
+  it('one row per certificate, no code (owner 2026-12-07); revoked and locked rows; axe clean', async () => {
     const { container } = view();
-    expect(cardTitles()).toEqual([
+    expect(rowTitles()).toEqual([
       'Records & PDPA 2026', 'Hand Hygiene Basics', 'Fire Safety 2025',
       'Infection Control & Hand Hygiene', 'Patient Safety Basics', 'Fire Safety on the Ward',
     ]);
     expect(screen.getAllByText('Complete the course to unlock.')).toHaveLength(3);
-    expect(screen.getByRole('link', { name: 'Verify' })).toHaveAttribute('href', '/certificates/verify?code=ELMP-2026-7KQ4-9XTD');
+    expect(screen.queryByRole('link', { name: 'Verify' })).toBeNull();
+    expect(container.textContent).not.toMatch(/ELMP-\d{4}/);
+    expect(screen.queryByRole('button', { name: /copy/i })).toBeNull();
     expect(screen.getByText('Revoked on 15 Jan 2026')).toBeInTheDocument();
+    expect(screen.getByText('3 certificates · download any as PDF')).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
 
@@ -246,7 +239,7 @@ describe('CertificatesView2 (S-104)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Download PDF: Records & PDPA 2026' }));
     expect(onDownload).toHaveBeenCalledWith(certificates.data[0]);
     fireEvent.click(screen.getByRole('button', { name: 'Roadmap' }));
-    expect(cardTitles()).toEqual(['Records & PDPA 2026', 'Fire Safety 2025']);
+    expect(rowTitles()).toEqual(['Records & PDPA 2026', 'Fire Safety 2025']);
     expect(await screen.findByRole('button', { name: 'View: Records & PDPA 2026' })).toBeEnabled();
   });
 

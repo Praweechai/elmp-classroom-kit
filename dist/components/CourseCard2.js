@@ -39,8 +39,9 @@ const StatusChip = ({
 }) => {
   const intl = (0, _i18n.useClassroomIntl)();
   const label = CHIP[status] || CHIP.in_progress;
+  // Plan 11.6: a dot in front of the word; it pulses for Due soon and Overdue (status-only motion, D-44)
   return /*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
-    className: `cls3-chip cls3-tone--${(0, _Learner.statusTone)(status)}`,
+    className: `cls3-chip cls3-chip--dot cls3-tone--${(0, _Learner.statusTone)(status)} cls3-st--${status}`,
     children: intl.formatMessage(label)
   });
 };
@@ -64,7 +65,6 @@ const CourseCard2 = ({
   code,
   title,
   category,
-  coverUrl,
   colour,
   required = false,
   status = 'not_started',
@@ -85,8 +85,9 @@ const CourseCard2 = ({
   // an overdue course nobody has opened is still a "Start" (same word as Upcoming deadlines)
   const action = done && _i18n.messages.review || (progress > 0 ? _i18n.messages.continue : _i18n.messages.start);
   const catKey = typeof category === 'string' ? category : category?.key;
-  const coverStyle = !coverUrl && colour ? {
-    background: `linear-gradient(135deg, ${colour}, ${colour}CC)`
+  // Plan 11.6 (owner Q-5): one plain course colour on Classroom cards, no picture or gradient
+  const coverStyle = colour ? {
+    background: colour
   } : undefined;
   const meta = [t(_i18n.messages.cardSelfPaced), units > 0 && t(_i18n.messages.units, {
     n: units
@@ -97,14 +98,14 @@ const CourseCard2 = ({
   })].filter(Boolean).join(' · ');
   const pct = done ? 100 : Math.min(Math.round(progress), status === 'almost' ? 99 : 100);
   return /*#__PURE__*/(0, _jsxRuntime.jsxs)("article", {
-    className: `cls3-course cls3-course--${layout} cls3-tone--${(0, _Learner.statusTone)(status)} cls3-lift cls3-rise`,
+    className: `cls3-course cls3-course--${layout} cls3-tone--${(0, _Learner.statusTone)(status)} cls3-st--${status} cls3-lift cls3-rise`,
     style: {
       '--p': pct / 100
     },
     children: [/*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
       className: "cls3-course__cover",
       children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_CourseCover.default, {
-        imageUrl: coverUrl,
+        className: "cls-cover--plain",
         category: _CourseCover.CATEGORIES.includes(catKey) ? catKey : 'general',
         code: code,
         style: coverStyle
@@ -160,7 +161,6 @@ CourseCard2.propTypes = {
     en: _propTypes.default.string,
     th: _propTypes.default.string
   })]),
-  coverUrl: _propTypes.default.string,
   colour: _propTypes.default.string,
   required: _propTypes.default.bool,
   status: _propTypes.default.oneOf(CARD_STATUSES),

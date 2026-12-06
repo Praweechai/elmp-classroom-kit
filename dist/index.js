@@ -1012,6 +1012,7 @@ require("./styles/player3.css");
 require("./styles/learner21.css");
 require("./styles/player4.css");
 require("./styles/learner22.css");
+require("./styles/learner23.css");
 var _tokens2 = _interopRequireDefault(require("./tokens/tokens"));
 var _i18n = require("./i18n");
 var _KitIcon = _interopRequireDefault(require("./components/KitIcon"));

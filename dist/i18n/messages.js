@@ -1725,6 +1725,135 @@ const messages = (0, _reactIntl.defineMessages)({
   pgScoreLow: {
     id: 'cls.pg.scoreLow',
     defaultMessage: 'below the pass mark'
+  },
+  // Plan 11.6 (owner 2026-12-07): phone-first learner pages
+  mlToDoN: {
+    id: 'cls.ml.todoN',
+    defaultMessage: '{n, plural, one {# course to do} other {# courses to do}}'
+  },
+  mlNextDue: {
+    id: 'cls.ml.nextDue',
+    defaultMessage: 'next due in {n, plural, =0 {today} one {# day} other {# days}}'
+  },
+  mlDeadlines: {
+    id: 'cls.ml.deadlines',
+    defaultMessage: 'Deadlines'
+  },
+  mlNothingToDo: {
+    id: 'cls.ml.nothingToDo',
+    defaultMessage: 'Nothing left to do. Finished courses are under Completed.'
+  },
+  mlShowCompleted: {
+    id: 'cls.ml.showCompleted',
+    defaultMessage: 'Show completed ({n})'
+  },
+  grColCourse: {
+    id: 'cls.gr.col.course',
+    defaultMessage: 'Course name'
+  },
+  grGradeCol: {
+    id: 'cls.gr.gradeCol',
+    defaultMessage: 'Grade'
+  },
+  grAvgPct: {
+    id: 'cls.gr.avgPct',
+    defaultMessage: '{pct}% average'
+  },
+  grPassedN: {
+    id: 'cls.gr.passedN',
+    defaultMessage: '{n} / {total} passed'
+  },
+  grPassed: {
+    id: 'cls.gr.passed',
+    defaultMessage: 'Passed'
+  },
+  grBelow: {
+    id: 'cls.gr.below',
+    defaultMessage: 'Below pass mark'
+  },
+  grNotGraded: {
+    id: 'cls.gr.notGraded',
+    defaultMessage: 'Not graded yet'
+  },
+  grShowGraded: {
+    id: 'cls.gr.showGraded',
+    defaultMessage: 'Graded'
+  },
+  grTapHint: {
+    id: 'cls.gr.tapHint',
+    defaultMessage: 'Tap a course to see each graded item.'
+  },
+  grItems: {
+    id: 'cls.gr.items',
+    defaultMessage: 'Graded items for {title}'
+  },
+  pgEachCourse: {
+    id: 'cls.pg.eachCourse',
+    defaultMessage: 'Each course'
+  },
+  pgStepsHint: {
+    id: 'cls.pg.stepsHint',
+    defaultMessage: '4 steps: start · lessons · quiz · certificate'
+  },
+  pgStep0: {
+    id: 'cls.pg.step0',
+    defaultMessage: 'Not started'
+  },
+  pgStep1: {
+    id: 'cls.pg.step1',
+    defaultMessage: 'Lessons in progress'
+  },
+  pgStep2: {
+    id: 'cls.pg.step2',
+    defaultMessage: 'Lessons done · quiz next'
+  },
+  pgStep3: {
+    id: 'cls.pg.step3',
+    defaultMessage: 'Quiz passed'
+  },
+  pgStep4: {
+    id: 'cls.pg.step4',
+    defaultMessage: 'Completed'
+  },
+  pgStepsOf: {
+    id: 'cls.pg.stepsOf',
+    defaultMessage: '{n} of 4 steps'
+  },
+  pgLeftN: {
+    id: 'cls.pg.leftN',
+    defaultMessage: '{n, plural, one {# required course left} other {# required courses left}}'
+  },
+  pgUpToDate: {
+    id: 'cls.pg.upToDate',
+    defaultMessage: 'Required training up to date'
+  },
+  pgQuizPct: {
+    id: 'cls.pg.quizPct',
+    defaultMessage: 'Quiz {pct}%'
+  },
+  pgCoursesShort: {
+    id: 'cls.pg.coursesShort',
+    defaultMessage: 'Courses'
+  },
+  pgTimeLine: {
+    id: 'cls.pg.timeLine',
+    defaultMessage: '{time} · last 8 weeks'
+  },
+  certCountLine: {
+    id: 'cls.cert.countLine',
+    defaultMessage: '{n, plural, one {# certificate} other {# certificates}} · download any as PDF'
+  },
+  certValid: {
+    id: 'cls.cert.valid',
+    defaultMessage: 'Valid'
+  },
+  certIssuedUntil: {
+    id: 'cls.cert.issuedUntil',
+    defaultMessage: 'Issued {issued} · until {until}'
+  },
+  certIssuedOn: {
+    id: 'cls.cert.issuedOn',
+    defaultMessage: 'Issued {issued}'
   }
 });
 var _default = exports.default = messages;

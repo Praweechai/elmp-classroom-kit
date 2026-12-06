@@ -18,6 +18,9 @@ import '../src/styles/classroom.css';
 import '../src/styles/shell3.css';
 import '../src/styles/player3.css';
 import '../src/styles/learner21.css';
+import '../src/styles/player4.css';
+import '../src/styles/learner22.css';
+import '../src/styles/learner23.css';
 
 const preview = {
   globalTypes: {

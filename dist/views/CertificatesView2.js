@@ -171,12 +171,13 @@ CertificateDialog.propTypes = {
   onClose: _propTypes.default.func.isRequired,
   onDownload: _propTypes.default.func
 };
+
+// Plan 11.6 (owner 2026-12-07): one compact row per certificate, no code. The public check page that the code was
+// for is switched off (FEATURE_VERIFY_CERTIFICATE), so the code helped no one; it stays in the Portal as the ID.
 const EarnedCard = ({
   certificate,
   onView,
-  onDownload,
-  onCopied,
-  verifyUrl
+  onDownload
 }) => {
   const intl = (0, _i18n.useClassroomIntl)();
   const t = (m, v) => intl.formatMessage(m, v);
@@ -185,6 +186,7 @@ const EarnedCard = ({
   const roadmap = certificate.kind === 'roadmap';
   const ownPdf = Boolean(certificate.code) || roadmap; // Plan 4 F-113: Portal code = our own PDF (CA-08)
   const title = (0, _i18n.localized)(certificate.title, intl.locale);
+  const issued = (0, _i18n.formatDate)(certificate.issued_at, intl.locale);
   const download = async () => {
     setBusy(true);
     try {
@@ -193,97 +195,72 @@ const EarnedCard = ({
       setBusy(false);
     }
   };
-  const copy = async () => {
-    await navigator.clipboard?.writeText(certificate.code);
-    onCopied?.(certificate);
-  };
-  return /*#__PURE__*/(0, _jsxRuntime.jsxs)("article", {
-    className: `cls3-certcard cls3-lift cls3-rise cls3-tone--done${revoked ? ' cls3-certcard--revoked' : ''}`,
-    id: certificate.code ? `cert-${certificate.code}` : undefined,
+  let line = t(_i18n.messages.certIssuedOn, {
+    issued
+  });
+  if (revoked) {
+    line = t(_i18n.messages.certificateRevoked, {
+      date: (0, _i18n.formatDate)(certificate.revoked_at, intl.locale)
+    });
+  } else if (certificate.expires_on) {
+    line = t(_i18n.messages.certIssuedUntil, {
+      issued,
+      until: (0, _i18n.formatDate)(certificate.expires_on, intl.locale)
+    });
+  }
+  return /*#__PURE__*/(0, _jsxRuntime.jsxs)("li", {
+    className: `cls3-certrow cls3-tone--done${revoked ? ' is-revoked' : ''}`,
     children: [/*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
-      className: "cls3-certcard__thumb",
-      "aria-hidden": "true",
-      children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_KitIcon.default, {
-        src: _icons.WorkspacePremium,
-        size: 48
-      }), !revoked && /*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
-        className: "cls3-certcard__shine"
-      })]
-    }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
-      className: "cls3-certcard__body",
-      children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("p", {
-        className: "cls3-certcard__type",
-        children: t(roadmap ? _i18n.messages.certificateRoadmap : _i18n.messages.certificateCourse)
-      }), /*#__PURE__*/(0, _jsxRuntime.jsx)("h2", {
-        className: "cls3-certcard__title",
+      className: "cls3-certrow__txt",
+      children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("h2", {
+        className: "cls3-certrow__t",
         children: title
       }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("p", {
-        className: "cls3-certcard__date",
-        children: [revoked ? t(_i18n.messages.certificateRevoked, {
-          date: (0, _i18n.formatDate)(certificate.revoked_at, intl.locale)
-        }) : t(_i18n.messages.certificateIssued, {
-          date: (0, _i18n.formatDate)(certificate.issued_at, intl.locale)
-        }), !revoked && certificate.expires_on && ` · ${t(_i18n.messages.v2ValidUntil, {
-          date: (0, _i18n.formatDate)(certificate.expires_on, intl.locale)
-        })}`]
-      }), certificate.code && /*#__PURE__*/(0, _jsxRuntime.jsxs)("p", {
-        className: "cls3-certcard__code",
-        children: [/*#__PURE__*/(0, _jsxRuntime.jsxs)("span", {
-          className: "cls-sr",
-          children: [t(_i18n.messages.certificateCode), ": "]
-        }), revoked ? /*#__PURE__*/(0, _jsxRuntime.jsx)("s", {
-          children: certificate.code
-        }) : certificate.code, !revoked && /*#__PURE__*/(0, _jsxRuntime.jsx)("button", {
-          type: "button",
-          className: "cls-icon-btn",
-          onClick: copy,
-          "aria-label": t(_i18n.messages.copyCode, {
-            code: certificate.code
-          }),
-          children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_KitIcon.default, {
-            src: _icons.ContentCopy,
-            size: 16
-          })
-        })]
-      }), !revoked && /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
-        className: "cls3-certcard__acts",
-        children: [ownPdf ? /*#__PURE__*/(0, _jsxRuntime.jsxs)(_jsxRuntime.Fragment, {
-          children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("button", {
-            type: "button",
-            className: "cls-btn cls-btn--primary cls-btn--sm",
-            hidden: !onView,
-            onClick: () => onView(certificate),
-            "aria-label": t(_i18n.messages.actionLabel, {
-              action: t(_i18n.messages.certificateView),
-              title
-            }),
-            children: t(_i18n.messages.certificateView)
-          }), /*#__PURE__*/(0, _jsxRuntime.jsx)("button", {
-            type: "button",
-            className: "cls-btn cls-btn--secondary cls-btn--sm",
-            onClick: download,
-            "aria-busy": busy,
-            disabled: busy,
-            "aria-label": t(_i18n.messages.actionLabel, {
-              action: t(_i18n.messages.certificateDownload),
-              title
-            }),
-            children: t(_i18n.messages.certificateDownload)
-          })]
-        }) : /*#__PURE__*/(0, _jsxRuntime.jsx)("a", {
-          className: "cls-btn cls-btn--primary cls-btn--sm",
-          href: certificate.url,
-          target: "_blank",
-          rel: "noopener noreferrer",
-          children: t(_i18n.messages.certificateView)
-        }), verifyUrl && certificate.code && /*#__PURE__*/(0, _jsxRuntime.jsx)("a", {
-          className: "cls3-link",
-          href: `${verifyUrl}?code=${encodeURIComponent(certificate.code)}`,
-          target: "_blank",
-          rel: "noopener noreferrer",
-          children: t(_i18n.messages.certVerify)
+        className: "cls3-certrow__m",
+        children: [!revoked && /*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
+          className: "cls3-chip cls3-chip--done",
+          children: t(_i18n.messages.certValid)
+        }), roadmap && /*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
+          className: "cls3-chip cls3-chip--plain",
+          children: t(_i18n.messages.certificateRoadmap)
+        }), /*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
+          children: line
         })]
       })]
+    }), !revoked && /*#__PURE__*/(0, _jsxRuntime.jsx)("div", {
+      className: "cls3-certrow__acts",
+      children: ownPdf ? /*#__PURE__*/(0, _jsxRuntime.jsxs)(_jsxRuntime.Fragment, {
+        children: [onView && /*#__PURE__*/(0, _jsxRuntime.jsx)("button", {
+          type: "button",
+          className: "cls-btn cls-btn--secondary cls-btn--sm",
+          onClick: () => onView(certificate),
+          "aria-label": t(_i18n.messages.actionLabel, {
+            action: t(_i18n.messages.certificateView),
+            title
+          }),
+          children: t(_i18n.messages.certificateView)
+        }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("button", {
+          type: "button",
+          className: "cls-btn cls-btn--secondary cls-btn--sm",
+          onClick: download,
+          "aria-busy": busy,
+          disabled: busy,
+          "aria-label": t(_i18n.messages.actionLabel, {
+            action: t(_i18n.messages.certificateDownload),
+            title
+          }),
+          children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_KitIcon.default, {
+            src: _icons.FileDownload,
+            size: 18
+          }), "PDF"]
+        })]
+      }) : /*#__PURE__*/(0, _jsxRuntime.jsx)("a", {
+        className: "cls-btn cls-btn--secondary cls-btn--sm",
+        href: certificate.url,
+        target: "_blank",
+        rel: "noopener noreferrer",
+        children: t(_i18n.messages.certificateView)
+      })
     })]
   });
 };
@@ -298,9 +275,7 @@ EarnedCard.propTypes = {
     url: _propTypes.default.string
   }).isRequired,
   onView: _propTypes.default.func,
-  onDownload: _propTypes.default.func,
-  onCopied: _propTypes.default.func,
-  verifyUrl: _propTypes.default.string
+  onDownload: _propTypes.default.func
 };
 const LockedCard = ({
   course
@@ -309,38 +284,36 @@ const LockedCard = ({
   const Link = (0, _LinkContext.useLinkComponent)();
   const t = (m, v) => intl.formatMessage(m, v);
   const title = (0, _i18n.localized)(course.title, intl.locale);
-  return /*#__PURE__*/(0, _jsxRuntime.jsxs)("article", {
-    className: "cls3-certcard cls3-certcard--locked cls3-rise",
-    children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("div", {
-      className: "cls3-certcard__thumb",
-      "aria-hidden": "true",
-      children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_KitIcon.default, {
-        src: _icons.Lock,
-        size: 44
-      })
-    }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
-      className: "cls3-certcard__body",
-      children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("p", {
-        className: "cls3-certcard__type",
-        children: t(_i18n.messages.certLockedLabel)
-      }), /*#__PURE__*/(0, _jsxRuntime.jsx)("h2", {
-        className: "cls3-certcard__title",
+  return /*#__PURE__*/(0, _jsxRuntime.jsxs)("li", {
+    className: "cls3-certrow is-locked",
+    children: [/*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
+      className: "cls3-certrow__txt",
+      children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("h2", {
+        className: "cls3-certrow__t",
         children: title
-      }), /*#__PURE__*/(0, _jsxRuntime.jsx)("p", {
-        className: "cls3-certcard__date",
-        children: t(_i18n.messages.certLocked)
-      }), course.href && /*#__PURE__*/(0, _jsxRuntime.jsx)("div", {
-        className: "cls3-certcard__acts",
-        children: /*#__PURE__*/(0, _jsxRuntime.jsx)(Link, {
-          className: "cls3-link",
-          href: course.href,
-          "aria-label": t(_i18n.messages.actionLabel, {
-            action: t(_i18n.messages.certGoCourse),
-            title
-          }),
-          children: t(_i18n.messages.certGoCourse)
-        })
+      }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("p", {
+        className: "cls3-certrow__m",
+        children: [/*#__PURE__*/(0, _jsxRuntime.jsxs)("span", {
+          className: "cls3-chip cls3-chip--plain",
+          children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_KitIcon.default, {
+            src: _icons.Lock,
+            size: 14
+          }), t(_i18n.messages.certLockedLabel)]
+        }), /*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
+          children: t(_i18n.messages.certLocked)
+        })]
       })]
+    }), course.href && /*#__PURE__*/(0, _jsxRuntime.jsx)("div", {
+      className: "cls3-certrow__acts",
+      children: /*#__PURE__*/(0, _jsxRuntime.jsx)(Link, {
+        className: "cls-btn cls-btn--secondary cls-btn--sm",
+        href: course.href,
+        "aria-label": t(_i18n.messages.actionLabel, {
+          action: t(_i18n.messages.certGoCourse),
+          title
+        }),
+        children: t(_i18n.messages.certGoCourse)
+      })
     })]
   });
 };
@@ -355,10 +328,8 @@ const CertificatesView2 = ({
   courses = [],
   status = 'ready',
   error,
-  verifyUrl,
   loadPdf,
   onDownload,
-  onCopied,
   onRetry
 }) => {
   const intl = (0, _i18n.useClassroomIntl)();
@@ -371,17 +342,19 @@ const CertificatesView2 = ({
   const strip = /*#__PURE__*/(0, _jsxRuntime.jsx)(_PageStrip.default, {
     id: "cls3-certs-strip",
     title: t(_i18n.messages.shell3Certificates),
-    children: t(_i18n.messages.pageCertsIntro)
+    children: status === 'ready' && items.length > 0 ? t(_i18n.messages.certCountLine, {
+      n: items.length
+    }) : t(_i18n.messages.pageCertsIntro)
   });
   if (status === 'loading') {
     return /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
       className: "cls3-page",
       "aria-busy": "true",
       children: [strip, /*#__PURE__*/(0, _jsxRuntime.jsx)("div", {
-        className: "cls3-certgrid",
+        className: "cls3-certlist",
         children: [0, 1, 2].map(i => /*#__PURE__*/(0, _jsxRuntime.jsx)(_Feedback.Skeleton, {
-          height: 300,
-          radius: 16
+          height: 72,
+          radius: 8
         }, i))
       })]
     });
@@ -423,14 +396,12 @@ const CertificatesView2 = ({
         children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_Feedback.EmptyState, {
           children: t(_i18n.messages.certificatesEmpty)
         })
-      }) : /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
-        className: "cls3-certgrid",
+      }) : /*#__PURE__*/(0, _jsxRuntime.jsxs)("ul", {
+        className: "cls3-certlist cls3-rise",
         children: [shown.map(c => /*#__PURE__*/(0, _jsxRuntime.jsx)(EarnedCard, {
           certificate: c,
           onView: loadPdf ? setOpen : undefined,
-          onDownload: onDownload,
-          onCopied: onCopied,
-          verifyUrl: verifyUrl
+          onDownload: onDownload
         }, c.code || c.course_key)), !kind && locked.map(c => /*#__PURE__*/(0, _jsxRuntime.jsx)(LockedCard, {
           course: c
         }, c.course_key))]
@@ -458,11 +429,9 @@ CertificatesView2.propTypes = {
   error: _propTypes.default.shape({
     code: _propTypes.default.string
   }),
-  verifyUrl: _propTypes.default.string,
   loadPdf: _propTypes.default.func,
   // certificate → Blob of its PDF (View); without it View is hidden
   onDownload: _propTypes.default.func,
-  onCopied: _propTypes.default.func,
   onRetry: _propTypes.default.func
 };
 var _default = exports.default = CertificatesView2;

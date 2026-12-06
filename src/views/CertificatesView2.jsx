@@ -3,7 +3,7 @@ import {
 } from 'react';
 import PropTypes from 'prop-types';
 import {
-  Close, ContentCopy, Lock, WorkspacePremium,
+  Close, FileDownload, Lock,
 } from '@openedx/paragon/icons';
 
 import {
@@ -105,9 +105,9 @@ CertificateDialog.propTypes = {
   onDownload: PropTypes.func,
 };
 
-const EarnedCard = ({
-  certificate, onView, onDownload, onCopied, verifyUrl,
-}) => {
+// Plan 11.6 (owner 2026-12-07): one compact row per certificate, no code. The public check page that the code was
+// for is switched off (FEATURE_VERIFY_CERTIFICATE), so the code helped no one; it stays in the Portal as the ID.
+const EarnedCard = ({ certificate, onView, onDownload }) => {
   const intl = useClassroomIntl();
   const t = (m, v) => intl.formatMessage(m, v);
   const [busy, setBusy] = useState(false);
@@ -115,83 +115,63 @@ const EarnedCard = ({
   const roadmap = certificate.kind === 'roadmap';
   const ownPdf = Boolean(certificate.code) || roadmap; // Plan 4 F-113: Portal code = our own PDF (CA-08)
   const title = localized(certificate.title, intl.locale);
+  const issued = formatDate(certificate.issued_at, intl.locale);
 
   const download = async () => {
     setBusy(true);
     try { await onDownload?.(certificate); } finally { setBusy(false); }
   };
-  const copy = async () => {
-    await navigator.clipboard?.writeText(certificate.code);
-    onCopied?.(certificate);
-  };
 
+  let line = t(messages.certIssuedOn, { issued });
+  if (revoked) {
+    line = t(messages.certificateRevoked, { date: formatDate(certificate.revoked_at, intl.locale) });
+  } else if (certificate.expires_on) {
+    line = t(messages.certIssuedUntil, { issued, until: formatDate(certificate.expires_on, intl.locale) });
+  }
   return (
-    <article
-      className={`cls3-certcard cls3-lift cls3-rise cls3-tone--done${revoked ? ' cls3-certcard--revoked' : ''}`}
-      id={certificate.code ? `cert-${certificate.code}` : undefined}
-    >
-      <div className="cls3-certcard__thumb" aria-hidden="true">
-        <KitIcon src={WorkspacePremium} size={48} />
-        {!revoked && <span className="cls3-certcard__shine" />}
-      </div>
-      <div className="cls3-certcard__body">
-        <p className="cls3-certcard__type">{t(roadmap ? messages.certificateRoadmap : messages.certificateCourse)}</p>
-        <h2 className="cls3-certcard__title">{title}</h2>
-        <p className="cls3-certcard__date">
-          {revoked
-            ? t(messages.certificateRevoked, { date: formatDate(certificate.revoked_at, intl.locale) })
-            : t(messages.certificateIssued, { date: formatDate(certificate.issued_at, intl.locale) })}
-          {!revoked && certificate.expires_on && ` · ${t(messages.v2ValidUntil, { date: formatDate(certificate.expires_on, intl.locale) })}`}
+    <li className={`cls3-certrow cls3-tone--done${revoked ? ' is-revoked' : ''}`}>
+      <div className="cls3-certrow__txt">
+        <h2 className="cls3-certrow__t">{title}</h2>
+        <p className="cls3-certrow__m">
+          {!revoked && <span className="cls3-chip cls3-chip--done">{t(messages.certValid)}</span>}
+          {roadmap && <span className="cls3-chip cls3-chip--plain">{t(messages.certificateRoadmap)}</span>}
+          <span>{line}</span>
         </p>
-        {certificate.code && (
-          <p className="cls3-certcard__code">
-            <span className="cls-sr">{t(messages.certificateCode)}: </span>
-            {revoked ? <s>{certificate.code}</s> : certificate.code}
-            {!revoked && (
-              <button type="button" className="cls-icon-btn" onClick={copy} aria-label={t(messages.copyCode, { code: certificate.code })}>
-                <KitIcon src={ContentCopy} size={16} />
-              </button>
-            )}
-          </p>
-        )}
-        {!revoked && (
-          <div className="cls3-certcard__acts">
-            {ownPdf ? (
-              <>
+      </div>
+      {!revoked && (
+        <div className="cls3-certrow__acts">
+          {ownPdf ? (
+            <>
+              {onView && (
                 <button
                   type="button"
-                  className="cls-btn cls-btn--primary cls-btn--sm"
-                  hidden={!onView}
+                  className="cls-btn cls-btn--secondary cls-btn--sm"
                   onClick={() => onView(certificate)}
                   aria-label={t(messages.actionLabel, { action: t(messages.certificateView), title })}
                 >
                   {t(messages.certificateView)}
                 </button>
-                <button
-                  type="button"
-                  className="cls-btn cls-btn--secondary cls-btn--sm"
-                  onClick={download}
-                  aria-busy={busy}
-                  disabled={busy}
-                  aria-label={t(messages.actionLabel, { action: t(messages.certificateDownload), title })}
-                >
-                  {t(messages.certificateDownload)}
-                </button>
-              </>
-            ) : (
-              <a className="cls-btn cls-btn--primary cls-btn--sm" href={certificate.url} target="_blank" rel="noopener noreferrer">
-                {t(messages.certificateView)}
-              </a>
-            )}
-            {verifyUrl && certificate.code && (
-              <a className="cls3-link" href={`${verifyUrl}?code=${encodeURIComponent(certificate.code)}`} target="_blank" rel="noopener noreferrer">
-                {t(messages.certVerify)}
-              </a>
-            )}
-          </div>
-        )}
-      </div>
-    </article>
+              )}
+              <button
+                type="button"
+                className="cls-btn cls-btn--secondary cls-btn--sm"
+                onClick={download}
+                aria-busy={busy}
+                disabled={busy}
+                aria-label={t(messages.actionLabel, { action: t(messages.certificateDownload), title })}
+              >
+                <KitIcon src={FileDownload} size={18} />
+                PDF
+              </button>
+            </>
+          ) : (
+            <a className="cls-btn cls-btn--secondary cls-btn--sm" href={certificate.url} target="_blank" rel="noopener noreferrer">
+              {t(messages.certificateView)}
+            </a>
+          )}
+        </div>
+      )}
+    </li>
   );
 };
 EarnedCard.propTypes = {
@@ -206,8 +186,6 @@ EarnedCard.propTypes = {
   }).isRequired,
   onView: PropTypes.func,
   onDownload: PropTypes.func,
-  onCopied: PropTypes.func,
-  verifyUrl: PropTypes.string,
 };
 
 const LockedCard = ({ course }) => {
@@ -216,21 +194,22 @@ const LockedCard = ({ course }) => {
   const t = (m, v) => intl.formatMessage(m, v);
   const title = localized(course.title, intl.locale);
   return (
-    <article className="cls3-certcard cls3-certcard--locked cls3-rise">
-      <div className="cls3-certcard__thumb" aria-hidden="true"><KitIcon src={Lock} size={44} /></div>
-      <div className="cls3-certcard__body">
-        <p className="cls3-certcard__type">{t(messages.certLockedLabel)}</p>
-        <h2 className="cls3-certcard__title">{title}</h2>
-        <p className="cls3-certcard__date">{t(messages.certLocked)}</p>
-        {course.href && (
-          <div className="cls3-certcard__acts">
-            <Link className="cls3-link" href={course.href} aria-label={t(messages.actionLabel, { action: t(messages.certGoCourse), title })}>
-              {t(messages.certGoCourse)}
-            </Link>
-          </div>
-        )}
+    <li className="cls3-certrow is-locked">
+      <div className="cls3-certrow__txt">
+        <h2 className="cls3-certrow__t">{title}</h2>
+        <p className="cls3-certrow__m">
+          <span className="cls3-chip cls3-chip--plain"><KitIcon src={Lock} size={14} />{t(messages.certLockedLabel)}</span>
+          <span>{t(messages.certLocked)}</span>
+        </p>
       </div>
-    </article>
+      {course.href && (
+        <div className="cls3-certrow__acts">
+          <Link className="cls-btn cls-btn--secondary cls-btn--sm" href={course.href} aria-label={t(messages.actionLabel, { action: t(messages.certGoCourse), title })}>
+            {t(messages.certGoCourse)}
+          </Link>
+        </div>
+      )}
+    </li>
   );
 };
 LockedCard.propTypes = {
@@ -240,7 +219,7 @@ LockedCard.propTypes = {
 };
 
 const CertificatesView2 = ({
-  items = [], courses = [], status = 'ready', error, verifyUrl, loadPdf, onDownload, onCopied, onRetry,
+  items = [], courses = [], status = 'ready', error, loadPdf, onDownload, onRetry,
 }) => {
   const intl = useClassroomIntl();
   const t = (m, v) => intl.formatMessage(m, v);
@@ -250,14 +229,16 @@ const CertificatesView2 = ({
   const pageRef = usePageEnter([status]);
   const code = status === 'error' ? (error?.code || 'unavailable') : null;
   const strip = (
-    <PageStrip id="cls3-certs-strip" title={t(messages.shell3Certificates)}>{t(messages.pageCertsIntro)}</PageStrip>
+    <PageStrip id="cls3-certs-strip" title={t(messages.shell3Certificates)}>
+      {status === 'ready' && items.length > 0 ? t(messages.certCountLine, { n: items.length }) : t(messages.pageCertsIntro)}
+    </PageStrip>
   );
 
   if (status === 'loading') {
     return (
       <div className="cls3-page" aria-busy="true">
         {strip}
-        <div className="cls3-certgrid">{[0, 1, 2].map((i) => <Skeleton key={i} height={300} radius={16} />)}</div>
+        <div className="cls3-certlist">{[0, 1, 2].map((i) => <Skeleton key={i} height={72} radius={8} />)}</div>
       </div>
     );
   }
@@ -292,19 +273,17 @@ const CertificatesView2 = ({
           {shown.length === 0 && locked.length === 0 ? (
             <div className="cls-panel"><EmptyState>{t(messages.certificatesEmpty)}</EmptyState></div>
           ) : (
-            <div className="cls3-certgrid">
+            <ul className="cls3-certlist cls3-rise">
               {shown.map((c) => (
                 <EarnedCard
                   key={c.code || c.course_key}
                   certificate={c}
                   onView={loadPdf ? setOpen : undefined}
                   onDownload={onDownload}
-                  onCopied={onCopied}
-                  verifyUrl={verifyUrl}
                 />
               ))}
               {!kind && locked.map((c) => <LockedCard key={c.course_key} course={c} />)}
-            </div>
+            </ul>
           )}
         </>
       )}
@@ -325,10 +304,8 @@ CertificatesView2.propTypes = {
   courses: PropTypes.arrayOf(PropTypes.shape({ course_key: PropTypes.string, status: PropTypes.string })), // CA-11
   status: PropTypes.oneOf(['loading', 'ready', 'refreshing', 'error']),
   error: PropTypes.shape({ code: PropTypes.string }),
-  verifyUrl: PropTypes.string,
   loadPdf: PropTypes.func, // certificate → Blob of its PDF (View); without it View is hidden
   onDownload: PropTypes.func,
-  onCopied: PropTypes.func,
   onRetry: PropTypes.func,
 };
 

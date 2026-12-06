@@ -67,9 +67,12 @@ PlayerTopBar.propTypes = {
 };
 
 // S-76 unit heading: small section name above the unit title (H1 30, doc 04 §6.6).
+// Plan 11.6 (owner 2026-12-07): a one-unit section shares its unit's name
+// ("Read (2 minutes)" twice) → say it once.
+const same = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
 export const UnitTitle = ({ title, section }) => (
   <div className="cls-unit-title">
-    {section && <p className="cls-unit-title__section">{section}</p>}
+    {section && !same(section, title) && <p className="cls-unit-title__section">{section}</p>}
     <h1>{title}</h1>
   </div>
 );

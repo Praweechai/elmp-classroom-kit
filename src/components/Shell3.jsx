@@ -213,7 +213,7 @@ const LinkMenu = ({
   const open = dd.open === name;
   const menuId = useId();
   return (
-    <div className="cls3-dd">
+    <div className={`cls3-dd cls3-dd--${name}`}>
       <button
         type="button"
         className={`cls3-tb-btn${showLabel ? ' cls3-tb-btn--label' : ''}`}
@@ -259,7 +259,7 @@ export const LanguageMenu = ({ dd, locale, onLocaleChange }) => {
   const open = dd.open === 'lang';
   const listId = useId();
   return (
-    <div className="cls3-dd">
+    <div className="cls3-dd cls3-dd--lang">
       <button
         type="button"
         className="cls3-tb-btn cls3-tb-btn--label"
@@ -302,8 +302,14 @@ LanguageMenu.propTypes = {
   onLocaleChange: PropTypes.func,
 };
 
-const ProfileMenu = ({ dd, user, links }) => {
+// Plan 11.6 (owner 2026-12-07, phone-rules §7): on a phone the top bar is one row, so Explore and the language
+// choice live in this menu (the `cls3-menu__phone` parts are hidden from 768 px, where the top bar shows them).
+const ProfileMenu = ({
+  dd, user, links, categories = [], allCoursesHref, locale, onLocaleChange,
+}) => {
   const intl = useClassroomIntl();
+  const Link = useLinkComponent();
+  const lang = kitLanguage(locale);
   const open = dd.open === 'profile';
   const menuId = useId();
   const first = user.name.split(/\s+/)[0];
@@ -330,6 +336,34 @@ const ProfileMenu = ({ dd, user, links }) => {
             {user.email && <small>{user.email}</small>}
           </div>
           <div role="menu" aria-label={user.name}>
+            {categories.length > 0 && (
+              <div className="cls3-menu__phone" role="group" aria-label={intl.formatMessage(messages.shell3Explore)}>
+                <span className="cls3-menu__label">{intl.formatMessage(messages.shell3Explore)}</span>
+                {categories.map((i) => (
+                  <Link key={`${i.href}|${i.label}`} role="menuitem" className="cls3-menu__item" href={i.href} onClick={() => dd.setOpen(null)}>{i.label}</Link>
+                ))}
+                {allCoursesHref && (
+                  <Link role="menuitem" className="cls3-menu__item" href={allCoursesHref} onClick={() => dd.setOpen(null)}>{intl.formatMessage(messages.shell3ExploreAll)}</Link>
+                )}
+              </div>
+            )}
+            <div className="cls3-menu__phone" role="group" aria-label={intl.formatMessage(messages.languageGroup)}>
+              <span className="cls3-menu__label">{intl.formatMessage(messages.languageGroup)}</span>
+              {[['en', 'English'], ['th', 'ไทย (Thai)']].map(([code, full]) => (
+                <button
+                  key={code}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={lang === code}
+                  lang={code}
+                  className="cls3-menu__item"
+                  onClick={() => { dd.setOpen(null); if (lang !== code) { onLocaleChange?.(code); } }}
+                >
+                  <span>{full}</span>
+                  {lang === code && <span className="cls3-menu__tick" aria-hidden="true">✓</span>}
+                </button>
+              ))}
+            </div>
             {links.account && <a role="menuitem" className="cls3-menu__item" href={links.account}>{intl.formatMessage(messages.shell3Profile)}</a>}
             {links.signOut && <a role="menuitem" className="cls3-menu__item cls3-menu__item--danger" href={links.signOut}>{intl.formatMessage(messages.signOut)}</a>}
           </div>
@@ -340,9 +374,13 @@ const ProfileMenu = ({ dd, user, links }) => {
 };
 
 ProfileMenu.propTypes = {
-  dd: PropTypes.shape({ open: PropTypes.string, toggle: PropTypes.func }).isRequired,
+  dd: PropTypes.shape({ open: PropTypes.string, toggle: PropTypes.func, setOpen: PropTypes.func }).isRequired,
   user: userShape.isRequired,
   links: linkShape.isRequired,
+  categories: PropTypes.arrayOf(itemShape),
+  allCoursesHref: PropTypes.string,
+  locale: PropTypes.string,
+  onLocaleChange: PropTypes.func,
 };
 
 export const TopBar3 = ({
@@ -353,11 +391,12 @@ export const TopBar3 = ({
   const Link = useLinkComponent();
   const dd = useDropdown();
   const t = (m) => intl.formatMessage(m);
+  const [searching, setSearching] = useState(false);
   const exploreFooter = allCoursesHref ? (
     <li className="cls3-menu__sep"><Link className="cls3-menu__item" href={allCoursesHref} onClick={() => dd.setOpen(null)}>{t(messages.shell3ExploreAll)}</Link></li>
   ) : null;
   return (
-    <header className="cls3-topbar">
+    <header className={`cls3-topbar${searching ? ' is-searching' : ''}`}>
       <div className="cls3-topbar__inner" ref={dd.ref}>
         <span className="cls3-topbar__mark" aria-hidden="true">M</span>
         <h1 className="cls3-topbar__title">{title}</h1>
@@ -371,10 +410,31 @@ export const TopBar3 = ({
               <KitIcon src={dark ? LightMode : DarkMode} size={20} />
             </button>
           )}
+          {searchItems && (
+            <button
+              type="button"
+              className="cls3-tb-btn cls3-search-toggle"
+              aria-expanded={searching}
+              aria-label={t(messages.shell3Search)}
+              onClick={() => setSearching(!searching)}
+            >
+              <KitIcon src={searching ? Close : Search} size={20} />
+            </button>
+          )}
           <LanguageMenu dd={dd} locale={locale} onLocaleChange={onLocaleChange} />
           {helpItems.length > 0 && <LinkMenu name="help" dd={dd} label={t(messages.shell3Help)} icon={HelpOutline} items={helpItems} right />}
           {onOpenMessages && <MessagesButton unread={unread} onClick={onOpenMessages} />}
-          {user && <ProfileMenu dd={dd} user={user} links={links} />}
+          {user && (
+            <ProfileMenu
+              dd={dd}
+              user={user}
+              links={links}
+              categories={categories}
+              allCoursesHref={allCoursesHref}
+              locale={locale}
+              onLocaleChange={onLocaleChange}
+            />
+          )}
         </div>
       </div>
     </header>

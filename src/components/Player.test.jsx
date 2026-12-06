@@ -35,4 +35,8 @@ describe('UnitTitle', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Contact precautions' })).toBeInTheDocument();
     expect(screen.getByText('2. Isolation precautions')).toBeInTheDocument();
   });
+  it('says a name once when the section and the unit share it (Plan 11.6)', () => {
+    renderKit(<UnitTitle title="Read (2 minutes)" section="Read (2 minutes) " />);
+    expect(screen.getAllByText(/Read \(2 minutes\)/)).toHaveLength(1);
+  });
 });

@@ -312,7 +312,7 @@ const LinkMenu = ({
   const open = dd.open === name;
   const menuId = (0, _react.useId)();
   return /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
-    className: "cls3-dd",
+    className: `cls3-dd cls3-dd--${name}`,
     children: [/*#__PURE__*/(0, _jsxRuntime.jsxs)("button", {
       type: "button",
       className: `cls3-tb-btn${showLabel ? ' cls3-tb-btn--label' : ''}`,
@@ -369,7 +369,7 @@ const LanguageMenu = ({
   const open = dd.open === 'lang';
   const listId = (0, _react.useId)();
   return /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
-    className: "cls3-dd",
+    className: "cls3-dd cls3-dd--lang",
     children: [/*#__PURE__*/(0, _jsxRuntime.jsxs)("button", {
       type: "button",
       className: "cls3-tb-btn cls3-tb-btn--label",
@@ -426,12 +426,21 @@ LanguageMenu.propTypes = {
   locale: _propTypes.default.string,
   onLocaleChange: _propTypes.default.func
 };
+
+// Plan 11.6 (owner 2026-12-07, phone-rules §7): on a phone the top bar is one row, so Explore and the language
+// choice live in this menu (the `cls3-menu__phone` parts are hidden from 768 px, where the top bar shows them).
 const ProfileMenu = ({
   dd,
   user,
-  links
+  links,
+  categories = [],
+  allCoursesHref,
+  locale,
+  onLocaleChange
 }) => {
   const intl = (0, _i18n.useClassroomIntl)();
+  const Link = (0, _LinkContext.useLinkComponent)();
+  const lang = (0, _i18n.kitLanguage)(locale);
   const open = dd.open === 'profile';
   const menuId = (0, _react.useId)();
   const first = user.name.split(/\s+/)[0];
@@ -471,7 +480,54 @@ const ProfileMenu = ({
       }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
         role: "menu",
         "aria-label": user.name,
-        children: [links.account && /*#__PURE__*/(0, _jsxRuntime.jsx)("a", {
+        children: [categories.length > 0 && /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
+          className: "cls3-menu__phone",
+          role: "group",
+          "aria-label": intl.formatMessage(_i18n.messages.shell3Explore),
+          children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
+            className: "cls3-menu__label",
+            children: intl.formatMessage(_i18n.messages.shell3Explore)
+          }), categories.map(i => /*#__PURE__*/(0, _jsxRuntime.jsx)(Link, {
+            role: "menuitem",
+            className: "cls3-menu__item",
+            href: i.href,
+            onClick: () => dd.setOpen(null),
+            children: i.label
+          }, `${i.href}|${i.label}`)), allCoursesHref && /*#__PURE__*/(0, _jsxRuntime.jsx)(Link, {
+            role: "menuitem",
+            className: "cls3-menu__item",
+            href: allCoursesHref,
+            onClick: () => dd.setOpen(null),
+            children: intl.formatMessage(_i18n.messages.shell3ExploreAll)
+          })]
+        }), /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
+          className: "cls3-menu__phone",
+          role: "group",
+          "aria-label": intl.formatMessage(_i18n.messages.languageGroup),
+          children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
+            className: "cls3-menu__label",
+            children: intl.formatMessage(_i18n.messages.languageGroup)
+          }), [['en', 'English'], ['th', 'ไทย (Thai)']].map(([code, full]) => /*#__PURE__*/(0, _jsxRuntime.jsxs)("button", {
+            type: "button",
+            role: "menuitemradio",
+            "aria-checked": lang === code,
+            lang: code,
+            className: "cls3-menu__item",
+            onClick: () => {
+              dd.setOpen(null);
+              if (lang !== code) {
+                onLocaleChange?.(code);
+              }
+            },
+            children: [/*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
+              children: full
+            }), lang === code && /*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
+              className: "cls3-menu__tick",
+              "aria-hidden": "true",
+              children: "\u2713"
+            })]
+          }, code))]
+        }), links.account && /*#__PURE__*/(0, _jsxRuntime.jsx)("a", {
           role: "menuitem",
           className: "cls3-menu__item",
           href: links.account,
@@ -489,10 +545,15 @@ const ProfileMenu = ({
 ProfileMenu.propTypes = {
   dd: _propTypes.default.shape({
     open: _propTypes.default.string,
-    toggle: _propTypes.default.func
+    toggle: _propTypes.default.func,
+    setOpen: _propTypes.default.func
   }).isRequired,
   user: userShape.isRequired,
-  links: linkShape.isRequired
+  links: linkShape.isRequired,
+  categories: _propTypes.default.arrayOf(itemShape),
+  allCoursesHref: _propTypes.default.string,
+  locale: _propTypes.default.string,
+  onLocaleChange: _propTypes.default.func
 };
 const TopBar3 = ({
   title,
@@ -514,6 +575,7 @@ const TopBar3 = ({
   const Link = (0, _LinkContext.useLinkComponent)();
   const dd = useDropdown();
   const t = m => intl.formatMessage(m);
+  const [searching, setSearching] = (0, _react.useState)(false);
   const exploreFooter = allCoursesHref ? /*#__PURE__*/(0, _jsxRuntime.jsx)("li", {
     className: "cls3-menu__sep",
     children: /*#__PURE__*/(0, _jsxRuntime.jsx)(Link, {
@@ -524,7 +586,7 @@ const TopBar3 = ({
     })
   }) : null;
   return /*#__PURE__*/(0, _jsxRuntime.jsx)("header", {
-    className: "cls3-topbar",
+    className: `cls3-topbar${searching ? ' is-searching' : ''}`,
     children: /*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
       className: "cls3-topbar__inner",
       ref: dd.ref,
@@ -559,6 +621,16 @@ const TopBar3 = ({
             src: dark ? _icons.LightMode : _icons.DarkMode,
             size: 20
           })
+        }), searchItems && /*#__PURE__*/(0, _jsxRuntime.jsx)("button", {
+          type: "button",
+          className: "cls3-tb-btn cls3-search-toggle",
+          "aria-expanded": searching,
+          "aria-label": t(_i18n.messages.shell3Search),
+          onClick: () => setSearching(!searching),
+          children: /*#__PURE__*/(0, _jsxRuntime.jsx)(_KitIcon.default, {
+            src: searching ? _icons.Close : _icons.Search,
+            size: 20
+          })
         }), /*#__PURE__*/(0, _jsxRuntime.jsx)(LanguageMenu, {
           dd: dd,
           locale: locale,
@@ -576,7 +648,11 @@ const TopBar3 = ({
         }), user && /*#__PURE__*/(0, _jsxRuntime.jsx)(ProfileMenu, {
           dd: dd,
           user: user,
-          links: links
+          links: links,
+          categories: categories,
+          allCoursesHref: allCoursesHref,
+          locale: locale,
+          onLocaleChange: onLocaleChange
         })]
       })]
     })

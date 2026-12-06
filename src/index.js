@@ -5,6 +5,7 @@ import './styles/player3.css';
 import './styles/learner21.css';
 import './styles/player4.css';
 import './styles/learner22.css';
+import './styles/learner23.css';
 
 export { default as tokens } from './tokens/tokens';
 export {

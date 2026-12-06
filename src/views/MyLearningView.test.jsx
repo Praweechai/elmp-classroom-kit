@@ -4,7 +4,9 @@ import { axe } from 'jest-axe';
 import { catalogue, learningTime } from '../__fixtures__/classroom2';
 import { dashboard } from '../__fixtures__/portal';
 import { BANNED_WORDS, renderKit, visibleWords } from '../testUtils';
-import MyLearningView, { allCards, pickResume, toCard } from './MyLearningView';
+import MyLearningView, {
+  allCards, openDeadlines, pickResume, toCard,
+} from './MyLearningView';
 import { statusTone } from '../components/Learner21';
 
 // S-100 My Learning: the one place with every course (owner 2026-12-01).
@@ -16,31 +18,48 @@ const view = (props = {}, locale = 'en') => renderKit(
 );
 const cardTitles = () => screen.getAllByRole('article').map((a) => within(a).getByRole('heading').textContent);
 const tab = (name) => screen.getByRole('button', { name: new RegExp(`^${name} ?\\d+$`) });
+const tile = (name) => screen.getByRole('button', { name: new RegExp(`^\\d+ ?${name}$`) });
 const choose = (box, option) => {
   fireEvent.click(screen.getByRole('combobox', { name: new RegExp(`^${box}`) }));
   fireEvent.click(screen.getByRole('option', { name: option }));
 };
 
 describe('MyLearningView (S-100)', () => {
-  it('greeting + alert, hero, deadlines, every course; removed parts stay away; axe clean', async () => {
+  it('greeting + alert, continue row, open deadlines, opens on To do; removed parts stay away; axe clean', async () => {
     const { container } = view();
     expect(screen.getByRole('heading', { name: 'Good morning, Nok' })).toBeInTheDocument();
     expect(screen.getByText('1 course needs your attention')).toBeInTheDocument();
-    const hero = screen.getAllByRole('link', { name: /Patient Safety Basics/ }).find((l) => l.classList.contains('cls3-resume'));
-    expect(within(hero).getByText('27 days late')).toBeInTheDocument();
-    expect(cardTitles()).toHaveLength(4);
-    expect(screen.getByRole('heading', { name: 'Upcoming deadlines' })).toBeInTheDocument();
-    expect(container.textContent).not.toMatch(/Daily goal|streak|Next quizzes|achievements/i);
+    const cont = screen.getAllByRole('link', { name: /Patient Safety Basics/ }).find((l) => l.classList.contains('cls3-cont'));
+    expect(within(cont).getByText(/27 days late/)).toBeInTheDocument();
+    // Plan 11.6: the landing list shows what is left to do; the completed course waits under Completed
+    expect(tab('To do')).toHaveAttribute('aria-pressed', 'true');
+    expect(cardTitles()).toHaveLength(3);
+    expect(cardTitles()).not.toContain('Hospital Regulations');
+    expect(screen.getByRole('heading', { name: 'Deadlines' })).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/Daily goal|streak|Next quizzes|achievements|all caught up/i);
     expect(container.querySelector('select')).toBeNull();
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('status tabs filter the list and say how many there are', () => {
+  it('a completed course is never a deadline (owner screenshot 2026-12-07: Continue on a finished course)', () => {
     view();
-    fireEvent.click(tab('Overdue'));
-    expect(tab('Overdue')).toHaveAttribute('aria-pressed', 'true');
+    const list = screen.getByRole('heading', { name: 'Deadlines' }).parentElement;
+    expect(within(list).getByText('Patient Safety Basics')).toBeInTheDocument();
+    expect(within(list).queryByText('Hospital Regulations')).toBeNull();
+    const cards = allCards({ dashboard: v2, locale: 'en' });
+    expect(openDeadlines(v2.deadlines, cards).map((d) => d.code)).toEqual(['PSB101']);
+    expect(openDeadlines([{ ...v2.deadlines[0], status: 'completed' }], [])).toEqual([]);
+  });
+
+  it('three counts in one row filter the list; tabs say how many there are', () => {
+    view();
+    expect(tile('To do')).toHaveTextContent('3');
+    expect(tile('Completed')).toHaveTextContent('1');
+    expect(tile('Overdue')).toHaveClass('has-items');
+    fireEvent.click(tile('Overdue'));
     expect(cardTitles()).toEqual(['Patient Safety Basics']);
     fireEvent.click(tab('Completed'));
+    expect(tab('Completed')).toHaveAttribute('aria-pressed', 'true');
     expect(cardTitles()).toEqual(['Hospital Regulations']);
     fireEvent.click(tab('All'));
     expect(cardTitles()).toHaveLength(4);
@@ -55,7 +74,7 @@ describe('MyLearningView (S-100)', () => {
     fireEvent.change(box, { target: { value: 'zzz' } });
     expect(screen.getByText('No courses match.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
-    expect(cardTitles()).toHaveLength(4);
+    expect(cardTitles()).toHaveLength(3);
   });
 
   it('own dropdowns: sort by mouse and keyboard; grid / list', () => {
@@ -87,6 +106,7 @@ describe('MyLearningView (S-100)', () => {
       ...catalogue.data[3], course_key: 'course-v1:MHB+NEW+1', code: 'NEW1', title: { en: 'Open course' },
     };
     view({ catalogue: [...catalogue.data, extra] });
+    fireEvent.click(tab('All'));
     const inf = screen.getAllByRole('article').find((a) => /Infection/.test(a.textContent));
     expect(within(inf).getByText(/2 h/)).toBeInTheDocument();
     expect(within(inf).getByText(/Last active/)).toBeInTheDocument();
@@ -119,10 +139,14 @@ describe('MyLearningView (S-100)', () => {
     expect(onRetry).toHaveBeenCalled();
   });
 
-  it('all done: caught up card instead of the hero', () => {
-    view({ dashboard: { ...v2, courses: v2.courses.map((c) => ({ ...c, status: 'completed' })), deadlines: [] } });
+  it('all done: one line, no counts or continue; Completed is one tap away', () => {
+    view({ dashboard: { ...v2, courses: v2.courses.map((c) => ({ ...c, status: 'completed' })) } });
     expect(screen.getByText('You are up to date. Nice work!')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'You’re all caught up' })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Courses by status' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Deadlines' })).toBeNull();
+    expect(screen.queryByRole('article')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Show completed (4)' }));
+    expect(cardTitles()).toHaveLength(4);
   });
 
   it('Thai, no platform words', () => {

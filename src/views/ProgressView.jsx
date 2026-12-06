@@ -1,7 +1,5 @@
 import PropTypes from 'prop-types';
-import {
-  ArrowForward, CheckCircle, Quiz, Schedule, VerifiedUser, Warning, WorkspacePremium,
-} from '@openedx/paragon/icons';
+import { ArrowForward, VerifiedUser, Warning } from '@openedx/paragon/icons';
 
 import {
   formatDate, formatHours, localized, messages, useClassroomIntl,
@@ -14,7 +12,7 @@ import {
 import { useLinkComponent } from '../components/LinkContext';
 import PageStrip from '../components/PageStrip';
 import {
-  CourseJourney, STATES, ScoreChart, StateRing, TimeChart, TrainingCalendar, chartState,
+  STATES, TimeChart, chartState, journeySteps,
 } from '../components/ProgressCharts';
 import { gradeRows } from './GradesView';
 
@@ -22,6 +20,9 @@ import { gradeRows } from './GradesView';
 // four numbers, the road to each certificate, training calendar (14 months), quiz scores against the pass mark,
 // learning time. Data the page already had: CA-11 dashboard, CA-16 grades, CA-17 compliance, CA-07 certificates.
 // A part whose data is missing is not shown.
+// Plan 11.6 (owner 2026-12-07): the facts first, small. One summary row (ring + 3 numbers), then one row per course
+// (%, bar, step 1-4, quiz score or due date), learning time, licence. No "valid until" list or training calendar:
+// renewals are HR's and the system's job (RenewCompliancePlansJob reopens the course as a new To do before it expires).
 
 // Before CA-17: CA-11 required courses → one group.
 export const fallbackGroups = (dashboard) => {
@@ -47,22 +48,70 @@ export const nextItem = (items, order = []) => items.filter((i) => i.state !== '
   .sort((a, b) => (URGENCY[a.state] - URGENCY[b.state]) || (a.date || '9999').localeCompare(b.date || '9999')
     || (order.indexOf(a.course_key) - order.indexOf(b.course_key)))[0] || null;
 
-const Stat = ({
-  icon, value, label, of,
-}) => (
-  <li className="cls3-pgstat cls3-rise">
-    <span className="cls3-pgstat__ic" aria-hidden="true"><KitIcon src={icon} size={22} /></span>
-    <div>
-      <b>{value}{of != null && <small>{` / ${of}`}</small>}</b>
-      <span>{label}</span>
-    </div>
-  </li>
+const R = 24;
+const CIRC = 2 * Math.PI * R;
+const MiniRing = ({ done, total, label }) => (
+  <div className="cls3-pgring" role="img" aria-label={label}>
+    <svg viewBox="0 0 60 60" aria-hidden="true">
+      <circle className="cls3-pgring__track" cx="30" cy="30" r={R} />
+      {total > 0 && done > 0 && (
+        <circle
+          className={`cls3-pgring__fill${done === total ? ' is-full' : ''}`}
+          cx="30"
+          cy="30"
+          r={R}
+          strokeDasharray={`${(done / total) * CIRC} ${CIRC}`}
+        />
+      )}
+    </svg>
+    <b aria-hidden="true">{`${done}/${total}`}</b>
+  </div>
 );
-Stat.propTypes = {
-  icon: PropTypes.elementType.isRequired,
-  value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
-  label: PropTypes.string.isRequired,
-  of: PropTypes.number,
+MiniRing.propTypes = {
+  done: PropTypes.number.isRequired, total: PropTypes.number.isRequired, label: PropTypes.string.isRequired,
+};
+
+const STEP_TEXT = [messages.pgStep0, messages.pgStep1, messages.pgStep2, messages.pgStep3, messages.pgStep4];
+
+const CourseRow = ({ row }) => {
+  const intl = useClassroomIntl();
+  const Link = useLinkComponent();
+  const t = (m, v) => intl.formatMessage(m, v);
+  const steps = journeySteps(row);
+  const firstOpen = steps.findIndex((x) => !x);
+  const n = (row.completed || firstOpen === -1) ? 4 : firstOpen;
+  const pct = row.completed ? 100 : Math.round(row.progress || 0);
+  const late = row.tone === 'overdue';
+  const tail = row.completed
+    ? (row.score != null && t(messages.pgQuizPct, { pct: row.score }))
+    : (row.dueAt && t(messages.cardDue, { date: formatDate(row.dueAt, intl.locale) }));
+  return (
+    <li className={`cls3-pgrow cls3-tone--${row.tone}`}>
+      {row.href ? <Link className="cls3-pgrow__t" href={row.href}>{row.title}</Link> : <span className="cls3-pgrow__t">{row.title}</span>}
+      <b className="cls3-pgrow__pct">{`${pct}%`}</b>
+      <span className="cls-bar cls3-pgrow__bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={row.title}>
+        <i style={{ width: `${pct}%` }} />
+      </span>
+      <span className="cls3-pgrow__m">
+        <span className="cls3-steps" role="img" aria-label={t(messages.pgStepsOf, { n })}>
+          {[0, 1, 2, 3].map((i) => <i key={i} className={i < n ? 'is-on' : undefined} />)}
+        </span>
+        <span>{t(STEP_TEXT[n])}</span>
+        {tail && <span className={late ? 'is-late' : undefined}>{`· ${tail}`}</span>}
+      </span>
+    </li>
+  );
+};
+CourseRow.propTypes = {
+  row: PropTypes.shape({
+    title: PropTypes.string,
+    href: PropTypes.string,
+    tone: PropTypes.string,
+    completed: PropTypes.bool,
+    progress: PropTypes.number,
+    score: PropTypes.number,
+    dueAt: PropTypes.string,
+  }).isRequired,
 };
 
 const ProgressView = ({
@@ -72,14 +121,13 @@ const ProgressView = ({
   const Link = useLinkComponent();
   const t = (m, v) => intl.formatMessage(m, v);
   const pageRef = usePageEnter([status]);
-  const intro = <PageStrip id="cls3-progress-strip" title={t(messages.pgTitle)}>{t(messages.pgSub)}</PageStrip>;
+  const intro = <PageStrip id="cls3-progress-strip" title={t(messages.pgTitle)} />;
   if (status === 'loading') {
     return (
       <div className="cls3-v2" aria-busy="true">
         {intro}
-        <Skeleton height={236} radius={24} />
-        <div className="cls3-pgstats">{[0, 1, 2, 3].map((i) => <Skeleton key={i} height={84} radius={16} />)}</div>
-        <Skeleton height={320} radius={16} />
+        <Skeleton height={84} radius={12} />
+        <Skeleton height={320} radius={12} />
       </div>
     );
   }
@@ -120,74 +168,66 @@ const ProgressView = ({
   const minutes = weeks.reduce((s, w) => s + (w.minutes || 0), 0);
   const timeText = minutes < 60 ? t(messages.p4Minutes, { n: minutes })
     : t(messages.duration, { hours: formatHours(minutes / 60, intl.locale) });
-  const certCount = certificates ? (certificates.filter((c) => !c.revoked_at)).length : d.rings?.certificates;
+  const reqTotal = items.length;
+  const reqOk = counts.ok || 0;
+  const reqLeft = reqTotal - reqOk;
+  const licence = features.compliance !== false ? compliance?.licence : null;
 
   return (
-    <div className="cls3-v2" ref={pageRef}>
+    <div className="cls3-v2 cls3-pg" ref={pageRef}>
       {intro}
-      <section className={`cls3-card2 cls3-pghero cls3-rise${need ? ' is-warn' : ''}`} aria-labelledby="cls3-pg-req">
-        <StateRing counts={counts} />
-        <div className="cls3-pghero__txt">
-          <h2 id="cls3-pg-req">{t(messages.v2GroupRequired)}</h2>
-          <p className="cls3-pghero__line" role="status">
-            <KitIcon src={need ? Warning : VerifiedUser} size={22} />
-            {need ? t(messages.v2ActionN, { n: need }) : t(next ? messages.pgOnTrack : messages.v2AllGood)}
-          </p>
-          {next && (
-            <div className="cls3-pghero__next">
-              <div>
-                <span>{t(messages.pgDoNext)}</span>
-                <b>{localized(nextCourse?.title || next.name, intl.locale)}</b>
-                {next.date && <small>{t(messages.cardDue, { date: formatDate(next.date, intl.locale) })}</small>}
-              </div>
-              {nextHref && (
-                <Link className="cls-btn cls-btn--primary" href={nextHref}>
-                  {t(nextCourse.units_done > 0 ? messages.continue : messages.start)}
-                  <KitIcon src={ArrowForward} size={18} />
-                </Link>
-              )}
-            </div>
-          )}
+      <section className={`cls3-pgsum cls3-rise${need ? ' is-warn' : ''}`} aria-labelledby="cls3-pg-req">
+        <MiniRing done={reqTotal ? reqOk : done} total={reqTotal || rows.length} label={t(messages.v2GroupRequired)} />
+        <div className="cls3-pgsum__txt">
+          <h2 id="cls3-pg-req">
+            {need > 0 && <KitIcon src={Warning} size={18} />}
+            {!need && !reqLeft && <KitIcon src={VerifiedUser} size={18} />}
+            {(need > 0 && t(messages.v2ActionN, { n: need }))
+              || (reqLeft > 0 && t(messages.pgLeftN, { n: reqLeft }))
+              || t(messages.pgUpToDate)}
+          </h2>
+          <dl className="cls3-pgsum__nums">
+            <div><dt>{t(messages.pgCoursesShort)}</dt><dd>{`${done}/${rows.length}`}</dd></div>
+            {quizzes && <div><dt>{t(messages.pgQuizzes)}</dt><dd>{`${quizzes[0]}/${quizzes[1]}`}</dd></div>}
+            {average != null && <div><dt>{t(messages.pgAverage)}</dt><dd>{`${average}%`}</dd></div>}
+          </dl>
         </div>
+        {next && nextHref && (
+          <div className="cls3-pgsum__next">
+            <span>
+              <small>{t(messages.pgDoNext)}</small>
+              <b>{localized(nextCourse?.title || next.name, intl.locale)}</b>
+            </span>
+            <Link className="cls-btn cls-btn--primary cls-btn--sm" href={nextHref}>
+              {t(nextCourse.units_done > 0 ? messages.continue : messages.start)}
+              <KitIcon src={ArrowForward} size={16} />
+            </Link>
+          </div>
+        )}
       </section>
 
-      <ul className="cls3-pgstats" aria-label={t(messages.pgNumbers)}>
-        <Stat icon={CheckCircle} value={done} of={rows.length} label={t(messages.pgCoursesDone)} />
-        {quizzes && <Stat icon={Quiz} value={quizzes[0]} of={quizzes[1]} label={t(messages.pgQuizzes)} />}
-        {certCount != null && <Stat icon={WorkspacePremium} value={certCount} label={t(messages.pgCertificates)} />}
-        {average != null
-          ? <Stat icon={VerifiedUser} value={`${average}%`} label={t(messages.pgAverage)} />
-          : <Stat icon={Schedule} value={timeText} label={t(messages.pgTime)} />}
-      </ul>
-
-      <section className="cls3-card2 cls3-pgcard cls3-rise" aria-labelledby="cls3-pg-jny">
-        <h2 id="cls3-pg-jny" className="cls3-card2__title">{t(messages.pgJourney)}</h2>
-        <p className="cls3-note">{t(messages.pgJourneySub)}</p>
-        {rows.length ? <CourseJourney rows={rows} /> : <p className="cls3-empty">{t(messages.coursesEmpty)}</p>}
-      </section>
-
-      {items.length > 0 && (
-        <section className="cls3-card2 cls3-pgcard cls3-rise" aria-labelledby="cls3-pg-cal">
-          <h2 id="cls3-pg-cal" className="cls3-card2__title">{t(messages.pgCalendar)}</h2>
-          <p className="cls3-note">{t(messages.pgCalendarSub)}</p>
-          <TrainingCalendar items={items} now={now} />
+      <div className="cls3-pgtwo2">
+        <section aria-labelledby="cls3-pg-each">
+          <div className="cls3-sec-h">
+            <h2 id="cls3-pg-each" className="cls3-h3">{t(messages.pgEachCourse)}</h2>
+            <span className="cls3-note">{t(messages.pgStepsHint)}</span>
+          </div>
+          {rows.length
+            ? <ul className="cls3-pgrows cls3-rise">{rows.map((r) => <CourseRow key={r.key} row={r} />)}</ul>
+            : <p className="cls3-empty">{t(messages.coursesEmpty)}</p>}
         </section>
-      )}
-
-      <div className="cls3-pgtwo">
-        {rows.length > 0 && (
-          <section className="cls3-card2 cls3-pgcard cls3-rise" aria-labelledby="cls3-pg-scores">
-            <h2 id="cls3-pg-scores" className="cls3-card2__title">{t(messages.pgScores)}</h2>
-            <ScoreChart rows={rows} passMark={passMark} />
-          </section>
-        )}
-        {(weeks.length > 0 || days.length > 0) && (
-          <section className="cls3-card2 cls3-pgcard cls3-rise" aria-labelledby="cls3-pg-time">
-            <h2 id="cls3-pg-time" className="cls3-card2__title">{t(messages.pgTime)}</h2>
-            <TimeChart weeks={weeks} days={days} now={now} />
-          </section>
-        )}
-        <LicenceCard licence={features.compliance !== false ? compliance?.licence : null} />
+        <div className="cls3-pgside">
+          {(weeks.length > 0 || days.length > 0) && (
+            <section className="cls3-card2 cls3-pgcard cls3-rise" aria-labelledby="cls3-pg-time">
+              <div className="cls3-sec-h">
+                <h2 id="cls3-pg-time" className="cls3-h3">{t(messages.pgTime)}</h2>
+                {weeks.length > 0 && <span className="cls3-note">{t(messages.pgTimeLine, { time: timeText })}</span>}
+              </div>
+              <TimeChart weeks={weeks} days={days} now={now} />
+            </section>
+          )}
+          <LicenceCard licence={licence} />
+        </div>
       </div>
     </div>
   );
