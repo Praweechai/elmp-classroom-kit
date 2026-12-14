@@ -124,6 +124,7 @@
 .cls3-course .cls-cover--plain.cls-cover--generated::before, .cls3-course .cls-cover--plain.cls-cover--generated::after { display: none; }
 .cls3-course .cls-cover--plain:not([style]) { background: var(--cls-action); }
 .cls3-ml .cls3-course__cover .cls-cover { height: 84px; }
+.cls3-ml .cls3-course--grid .cls3-course__cover .cls-cover--photo { height: 140px; }
 .cls3-ml .cls3-course__title { font-size: 15.5px; }
 .cls3-ml .cls3-course__body { padding: 10px 12px 12px; gap: 5px; }
 .cls3-ml .cls3-course__foot { padding-top: 6px; }
@@ -167,6 +168,7 @@
   /* grid on a phone = two small columns; the whole card opens the course */
   .cls3-ml .cls3-cards--grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .cls3-ml .cls3-course--grid .cls3-course__cover .cls-cover { height: 56px; }
+  .cls3-ml .cls3-course--grid .cls3-course__cover .cls-cover--photo { height: 96px; }
   .cls3-ml .cls3-course--grid .cls3-course__req { top: 6px; right: 6px; padding: 1px 6px; font-size: 10.5px; }
   .cls3-ml .cls3-course--grid .cls-code-chip { font-size: 10.5px; padding: 2px 5px; left: 6px; bottom: 8px; }
   .cls3-ml .cls3-course--grid .cls3-course__body { padding: 8px 10px 10px; gap: 5px; }

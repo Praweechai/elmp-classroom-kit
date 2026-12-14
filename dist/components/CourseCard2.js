@@ -66,6 +66,7 @@ const CourseCard2 = ({
   title,
   category,
   colour,
+  coverUrl,
   required = false,
   status = 'not_started',
   progress = 0,
@@ -85,8 +86,8 @@ const CourseCard2 = ({
   // an overdue course nobody has opened is still a "Start" (same word as Upcoming deadlines)
   const action = done && _i18n.messages.review || (progress > 0 ? _i18n.messages.continue : _i18n.messages.start);
   const catKey = typeof category === 'string' ? category : category?.key;
-  // Plan 11.6 (owner Q-5): one plain course colour on Classroom cards, no picture or gradient
-  const coverStyle = colour ? {
+  // Owner 2026-12-14: the course picture on the card (like the HR course cards); no picture → one plain course colour
+  const coverStyle = !coverUrl && colour ? {
     background: colour
   } : undefined;
   const meta = [t(_i18n.messages.cardSelfPaced), units > 0 && t(_i18n.messages.units, {
@@ -105,9 +106,10 @@ const CourseCard2 = ({
     children: [/*#__PURE__*/(0, _jsxRuntime.jsxs)("div", {
       className: "cls3-course__cover",
       children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_CourseCover.default, {
-        className: "cls-cover--plain",
+        className: coverUrl ? 'cls-cover--photo' : 'cls-cover--plain',
         category: _CourseCover.CATEGORIES.includes(catKey) ? catKey : 'general',
         code: code,
+        imageUrl: coverUrl || undefined,
         style: coverStyle
       }), required && /*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
         className: "cls3-course__req",
@@ -162,6 +164,7 @@ CourseCard2.propTypes = {
     th: _propTypes.default.string
   })]),
   colour: _propTypes.default.string,
+  coverUrl: _propTypes.default.string,
   required: _propTypes.default.bool,
   status: _propTypes.default.oneOf(CARD_STATUSES),
   progress: _propTypes.default.number,
