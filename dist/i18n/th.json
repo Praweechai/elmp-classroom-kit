@@ -15,7 +15,7 @@
   "cls.language": "ภาษา",
   "cls.language.group": "เลือกภาษา",
   "cls.signOut": "ออกจากระบบ",
-  "cls.portal": "เครื่องมือฝ่ายบุคคล",
+  "cls.portal": "กลับไปที่ทำงานของฉัน",
   "cls.greeting.morning": "สวัสดีตอนเช้า คุณ{name}",
   "cls.greeting.afternoon": "สวัสดีตอนบ่าย คุณ{name}",
   "cls.greeting.evening": "สวัสดีตอนเย็น คุณ{name}",

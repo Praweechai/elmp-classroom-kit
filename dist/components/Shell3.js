@@ -36,6 +36,8 @@ const linkShape = _propTypes.default.shape({
   hours: _propTypes.default.string,
   account: _propTypes.default.string,
   signOut: _propTypes.default.string,
+  portal: _propTypes.default.string,
+  // plan 24: back to the Portal (people with Portal work)
   privacy: _propTypes.default.string,
   accessibility: _propTypes.default.string
 });
@@ -188,16 +190,16 @@ const SidebarNav3 = ({
             children: [user.position, user.department].filter(Boolean).join(' · ')
           })]
         })]
-      }), links.signOut && /*#__PURE__*/(0, _jsxRuntime.jsxs)("a", {
-        className: "cls3-side__item cls3-side__out",
-        href: links.signOut,
-        title: t(_i18n.messages.signOut),
+      }), links.portal && /*#__PURE__*/(0, _jsxRuntime.jsxs)("a", {
+        className: "cls3-side__item cls3-side__portal",
+        href: links.portal,
+        title: t(_i18n.messages.portalLink),
         children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_KitIcon.default, {
-          src: _icons.Logout,
+          src: _icons.ChevronLeft,
           size: 22
         }), /*#__PURE__*/(0, _jsxRuntime.jsx)("span", {
           className: "cls3-side__label",
-          children: t(_i18n.messages.signOut)
+          children: t(_i18n.messages.portalLink)
         })]
       }), onToggle && /*#__PURE__*/(0, _jsxRuntime.jsxs)("button", {
         type: "button",
@@ -527,6 +529,11 @@ const ProfileMenu = ({
               children: "\u2713"
             })]
           }, code))]
+        }), links.portal && /*#__PURE__*/(0, _jsxRuntime.jsx)("a", {
+          role: "menuitem",
+          className: "cls3-menu__item",
+          href: links.portal,
+          children: intl.formatMessage(_i18n.messages.portalLink)
         }), links.account && /*#__PURE__*/(0, _jsxRuntime.jsx)("a", {
           role: "menuitem",
           className: "cls3-menu__item",

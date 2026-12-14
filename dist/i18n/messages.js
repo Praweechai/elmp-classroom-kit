@@ -73,7 +73,7 @@ const messages = (0, _reactIntl.defineMessages)({
   },
   portalLink: {
     id: 'cls.portal',
-    defaultMessage: 'HR tools'
+    defaultMessage: 'Back to my workspace'
   },
   greetingMorning: {
     id: 'cls.greeting.morning',
