@@ -48,7 +48,7 @@ export const categoryLabel = (category, intl) => {
 };
 
 const CourseCard2 = ({
-  code, title, category, colour, required = false, status = 'not_started', progress = 0, units,
+  code, title, category, colour, coverUrl, required = false, status = 'not_started', progress = 0, units,
   hours, dueAt, lastActivityAt, href, resumeHref, layout = 'grid', now,
 }) => {
   const intl = useClassroomIntl();
@@ -58,8 +58,8 @@ const CourseCard2 = ({
   // an overdue course nobody has opened is still a "Start" (same word as Upcoming deadlines)
   const action = (done && messages.review) || (progress > 0 ? messages.continue : messages.start);
   const catKey = typeof category === 'string' ? category : category?.key;
-  // Plan 11.6 (owner Q-5): one plain course colour on Classroom cards, no picture or gradient
-  const coverStyle = colour ? { background: colour } : undefined;
+  // Owner 2026-12-14: the course picture on the card (like the HR course cards); no picture → one plain course colour
+  const coverStyle = !coverUrl && colour ? { background: colour } : undefined;
   const meta = [
     t(messages.cardSelfPaced),
     units > 0 && t(messages.units, { n: units }),
@@ -75,9 +75,10 @@ const CourseCard2 = ({
     >
       <div className="cls3-course__cover">
         <CourseCover
-          className="cls-cover--plain"
+          className={coverUrl ? 'cls-cover--photo' : 'cls-cover--plain'}
           category={CATEGORIES.includes(catKey) ? catKey : 'general'}
           code={code}
+          imageUrl={coverUrl || undefined}
           style={coverStyle}
         />
         {required && <span className="cls3-course__req">{t(messages.cardRequired)}</span>}
@@ -114,6 +115,7 @@ CourseCard2.propTypes = {
     PropTypes.shape({ key: PropTypes.string, en: PropTypes.string, th: PropTypes.string }),
   ]),
   colour: PropTypes.string,
+  coverUrl: PropTypes.string,
   required: PropTypes.bool,
   status: PropTypes.oneOf(CARD_STATUSES),
   progress: PropTypes.number,
