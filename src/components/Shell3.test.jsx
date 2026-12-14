@@ -141,3 +141,19 @@ describe('ClassroomShell3', () => {
     expect(visibleWords(container)).not.toMatch(BANNED_WORDS);
   });
 });
+
+describe('plan 24: one sign-out, a way back to the Portal', () => {
+  it('sign out lives only in the account menu; the sidebar shows Back to my workspace when a portal link is given', () => {
+    const { container } = shell({ links: { ...links, portal: 'https://portal.example/dashboard' } });
+    expect(container.querySelector('.cls3-side__out')).toBeNull();
+    expect(container.querySelectorAll('a[href="/logout"]').length).toBe(0);
+    expect(container.querySelector('.cls3-side__portal')).toHaveAttribute('href', 'https://portal.example/dashboard');
+    fireEvent.click(screen.getByRole('button', { name: 'Account menu for Nok Srisuk' }));
+    expect(container.querySelectorAll('a[href="/logout"]').length).toBe(1);
+    expect(screen.getByRole('menuitem', { name: 'Back to my workspace' })).toHaveAttribute('href', 'https://portal.example/dashboard');
+  });
+  it('no portal link for a plain learner', () => {
+    const { container } = shell();
+    expect(container.querySelector('.cls3-side__portal')).toBeNull();
+  });
+});

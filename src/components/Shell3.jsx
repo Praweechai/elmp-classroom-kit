@@ -4,7 +4,7 @@ import {
 import PropTypes from 'prop-types';
 import {
   Apps, BarChart, Campaign, ChevronLeft, ChevronRight, Close, DonutLarge, HelpOutline, Home, KeyboardArrowDown,
-  Language, Logout, MenuBook, Schedule, Search, WorkspacePremium, DarkMode, LightMode,
+  Language, MenuBook, Schedule, Search, WorkspacePremium, DarkMode, LightMode,
 } from '@openedx/paragon/icons';
 
 import { kitLanguage, messages, useClassroomIntl } from '../i18n';
@@ -35,6 +35,7 @@ const linkShape = PropTypes.shape({
   hours: PropTypes.string,
   account: PropTypes.string,
   signOut: PropTypes.string,
+  portal: PropTypes.string, // plan 24: back to the Portal (people with Portal work)
   privacy: PropTypes.string,
   accessibility: PropTypes.string,
 });
@@ -123,10 +124,11 @@ export const SidebarNav3 = ({
             </span>
           </div>
         )}
-        {links.signOut && (
-          <a className="cls3-side__item cls3-side__out" href={links.signOut} title={t(messages.signOut)}>
-            <KitIcon src={Logout} size={22} />
-            <span className="cls3-side__label">{t(messages.signOut)}</span>
+        {/* plan 24 (owner): one sign-out (account menu); people with Portal work get a way back here */}
+        {links.portal && (
+          <a className="cls3-side__item cls3-side__portal" href={links.portal} title={t(messages.portalLink)}>
+            <KitIcon src={ChevronLeft} size={22} />
+            <span className="cls3-side__label">{t(messages.portalLink)}</span>
           </a>
         )}
         {onToggle && (
@@ -364,6 +366,7 @@ const ProfileMenu = ({
                 </button>
               ))}
             </div>
+            {links.portal && <a role="menuitem" className="cls3-menu__item" href={links.portal}>{intl.formatMessage(messages.portalLink)}</a>}
             {links.account && <a role="menuitem" className="cls3-menu__item" href={links.account}>{intl.formatMessage(messages.shell3Profile)}</a>}
             {links.signOut && <a role="menuitem" className="cls3-menu__item cls3-menu__item--danger" href={links.signOut}>{intl.formatMessage(messages.signOut)}</a>}
           </div>

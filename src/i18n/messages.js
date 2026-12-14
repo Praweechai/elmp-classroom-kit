@@ -21,7 +21,7 @@ const messages = defineMessages({
   language: { id: 'cls.language', defaultMessage: 'Language' },
   languageGroup: { id: 'cls.language.group', defaultMessage: 'Choose language' },
   signOut: { id: 'cls.signOut', defaultMessage: 'Sign out' },
-  portalLink: { id: 'cls.portal', defaultMessage: 'HR tools' },
+  portalLink: { id: 'cls.portal', defaultMessage: 'Back to my workspace' },
 
   greetingMorning: { id: 'cls.greeting.morning', defaultMessage: 'Good morning, {name}' },
   greetingAfternoon: { id: 'cls.greeting.afternoon', defaultMessage: 'Good afternoon, {name}' },

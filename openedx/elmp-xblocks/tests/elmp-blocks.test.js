@@ -218,12 +218,20 @@ function fakeMedia(v) {
   return { tick(to) { t = to; v.dispatchEvent(new Event('timeupdate')); } };
 }
 
-test('video: our player with captions track, chapters locked ahead, transcript; reports played stretches on pause', async () => {
+test('video: our player with captions track, chapters locked ahead, volume from 40 %; reports played stretches on pause', async () => {
   const root = mount('video', videoConfig());
   const v = root.querySelector('video');
   expect(v.getAttribute('src')).toBe('/static/inf101-why-it-matters.mp4');
   expect(all(root, 'track').map((x) => x.getAttribute('srclang'))).toEqual(['en', 'th']);
-  expect(root.querySelector('.eb-transcript').textContent).toContain('Every shift');
+  expect(root.querySelector('.eb-transcript')).toBeNull(); // plan 24: no transcript
+  // plan 24: starts at 40 % volume; the learner can turn it down (and it is remembered)
+  const vol = root.querySelector('.vp__vol');
+  expect(vol.value).toBe('40');
+  expect(v.volume).toBeCloseTo(0.4);
+  vol.value = '10'; vol.dispatchEvent(new Event('input', { bubbles: true }));
+  expect(v.volume).toBeCloseTo(0.1);
+  expect(window.localStorage.getItem('elmp.video.volume')).toBe('10');
+  window.localStorage.removeItem('elmp.video.volume');
   const chapters = all(root, '.chapters button');
   expect(chapters.map((b) => b.disabled)).toEqual([false, true, true]);
   expect(root.querySelector('.watched').textContent).toContain('Watch to 95% to continue');

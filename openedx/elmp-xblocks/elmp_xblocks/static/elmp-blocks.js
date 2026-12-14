@@ -20,7 +20,7 @@
     reviewAns: ['Review your answers', 'ทบทวนคำตอบ'], answerAll: ['Answer every question first.', 'ตอบให้ครบทุกข้อก่อน'],
     offline: ['Could not save — check your connection and try again.', 'บันทึกไม่ได้ — ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง'],
     watched: ['watched', 'ดูแล้ว'], watchHint: ['Watch to {n}% to continue', 'ดูให้ถึง {n}% เพื่อไปต่อ'], transcript: ['Transcript', 'คำบรรยาย'],
-    play: ['Play', 'เล่น'], pause: ['Pause', 'หยุด'], captions: ['Captions', 'คำบรรยายใต้ภาพ'], full: ['Full screen', 'เต็มจอ'], speed: ['Speed', 'ความเร็ว'],
+    play: ['Play', 'เล่น'], pause: ['Pause', 'หยุด'], captions: ['Captions', 'คำบรรยายใต้ภาพ'], full: ['Full screen', 'เต็มจอ'], speed: ['Speed', 'ความเร็ว'], volume: ['Volume', 'ระดับเสียง'],
     noSkip: ['You can skip ahead after you have watched it once.', 'ข้ามไปข้างหน้าได้หลังดูจบหนึ่งครั้ง'],
     tapNumber: ['Tap a number on the picture', 'แตะตัวเลขบนภาพ'], explored: ['explored', 'สำรวจแล้ว'],
     tapNext: ['Tap the next one…', 'แตะรายการถัดไป…'], allInOrder: ['All in order — well done!', 'เรียงครบถูกต้องแล้ว เยี่ยมมาก!'],
@@ -285,6 +285,12 @@
     const capLang = (cfg.captions.find((c) => c.lang === cfg.lang) || cfg.captions[0] || {}).lang;
     const pc = (x) => (cfg.seconds ? (x / cfg.seconds) * 100 : 0);
     const reach = () => (cfg.allowSkip ? cfg.seconds : Math.max(st.furthest, st.seg ? st.seg[1] : 0));
+    // plan 24 (owner): a video never starts loud — 40 % the first time, then the learner's own last level
+    function vol0() {
+      let n = NaN;
+      try { n = Number(window.localStorage.getItem('elmp.video.volume')); } catch (e) { /* private mode */ }
+      return Number.isFinite(n) && n >= 0 && n <= 100 && window.localStorage.getItem('elmp.video.volume') !== null ? n : 40;
+    }
 
     paint(ctx, `${title(ctx)}<div class="vp"><div class="vp__screen" data-a="toggle">`
       + `<video preload="metadata" playsinline ${cfg.poster ? `poster="${esc(cfg.poster)}"` : ''} src="${esc(cfg.src)}">`
@@ -294,10 +300,10 @@
       + `<div class="scrub" data-a="seek" role="slider" tabindex="0" aria-label="${esc(cfg.title || 'Video')}" aria-valuemin="0" aria-valuemax="${cfg.seconds}"><div class="scrub__track"><div class="scrub__seen"></div><div class="scrub__now"></div>`
       + `${cfg.chapters.slice(1).map((c) => `<span class="scrub__mark" style="left:${pc(c.at)}%"></span>`).join('')}<span class="scrub__knob"></span></div></div>`
       + `<span class="vp__time num"></span><button class="vp__speed" data-a="speed" aria-label="${t('speed')}">1×</button>`
+      + `<input class="vp__vol" type="range" min="0" max="100" step="5" value="${vol0()}" aria-label="${t('volume')}" title="${t('volume')}">`
       + `<button class="icon-btn" data-a="cc" aria-label="${t('captions')}" aria-pressed="true">${ic('cc')}</button>`
       + `<button class="icon-btn hide-xs" data-a="full" aria-label="${t('full')}">${ic('expand')}</button></div></div>`
-      + `<div class="vp-under"><div class="chapters"></div><div class="watched"></div></div>`
-      + `${cfg.transcript ? `<details class="eb-transcript"><summary>${t('transcript')}</summary><p>${esc(cfg.transcript)}</p></details>` : ''}`);
+      + '<div class="vp-under"><div class="chapters"></div><div class="watched"></div></div>'); // plan 24 (owner): no transcript
 
     const v = ctx.root.querySelector('video');
     const q = (s) => ctx.root.querySelector(s);
@@ -364,6 +370,12 @@
       closeSeg(); st.lastT = v.currentTime; bar();
     }
 
+    v.volume = vol0() / 100;
+    q('.vp__vol').addEventListener('input', (e) => {
+      const n = Math.max(0, Math.min(100, Number(e.target.value) || 0));
+      v.volume = n / 100; v.muted = n === 0;
+      try { window.localStorage.setItem('elmp.video.volume', String(n)); } catch (err) { /* private mode */ }
+    });
     v.addEventListener('loadedmetadata', () => {
       setCaptions();
       if (cfg.position > 0 && cfg.position < cfg.seconds - 1) { v.currentTime = Math.min(cfg.position, reach()); }

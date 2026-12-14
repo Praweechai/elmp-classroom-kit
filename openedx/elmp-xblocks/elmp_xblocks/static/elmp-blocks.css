@@ -364,3 +364,6 @@ html[data-elmp-motion="on"] .elmp-block { transition: none; }
   .elmp-block .nb-ord__mv {flex-direction: column; gap: 4px;}
   .elmp-block .nb-ord__mv button {width: 34px; height: 30px;}
 }
+/* plan 24: volume slider (starts at 40 %) */
+.elmp-block .vp__vol { width: 84px; accent-color: currentColor; margin: 0 4px; cursor: pointer; }
+@media (max-width: 420px) { .elmp-block .vp__vol { width: 56px; } }
